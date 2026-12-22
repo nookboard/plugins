@@ -7,6 +7,7 @@
 |---|---|---|
 | [`clock`](clock) | `digital` | 시간과 날짜, 날씨. 테마 6종 |
 | [`calendar`](calendar) | `month` | 이번 달 달력과 오늘 날짜. 시계와 같은 테마 6종 |
+| [`pi-status`](pi-status) | `overview` | Pi의 온도, CPU, 메모리, 저장 공간, 켜진 시간. 전원 전압이 부족하면 경고. 시계와 같은 테마 6종. `bubblewrap` 필요 |
 
 플러그인 작성법은 [플러그인 API 문서](https://github.com/nookboard/core/blob/main/docs/plugin-api.md)를 참고하세요.
 
