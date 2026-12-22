@@ -3,13 +3,16 @@ export default class DigitalClock extends HTMLElement {
 
   connectedCallback() {
     const { hour12, seconds } = this.settings;
+    const timeZone = this.pluginSettings.timeZone || undefined;
     const timeFormat = new Intl.DateTimeFormat("ko-KR", {
+      timeZone,
       hour: "2-digit",
       minute: "2-digit",
       second: seconds ? "2-digit" : undefined,
       ...(hour12 ? { hour12: true } : { hourCycle: "h23" }),
     });
     const dateFormat = new Intl.DateTimeFormat("ko-KR", {
+      timeZone,
       month: "long",
       day: "numeric",
       weekday: "long",
