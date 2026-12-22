@@ -12,7 +12,7 @@ from nookboard.plugins import Manifest
 from nookboard.views import check_view
 
 ROOT = Path(__file__).parent.parent
-PLUGINS = ("clock", "calendar", "pi-status")
+PLUGINS = ("clock", "calendar", "pi-status", "weather")
 THEMES = ("basic", "standby", "material", "fluent", "dot", "flip")
 GB = 2**30
 STATE = {
@@ -26,7 +26,7 @@ UNKNOWN = STATE | {"temperature": None, "undervoltage": None}
 @pytest.fixture
 def load(monkeypatch):
     def load(plugin, module="main"):
-        for name in ("main", "weather"):
+        for name in ("main", "weather", "forecast"):
             sys.modules.pop(name, None)
         monkeypatch.syspath_prepend(SDK)
         monkeypatch.syspath_prepend(ROOT / plugin / "backend")
@@ -75,10 +75,11 @@ def test_custom_place_needs_both_coordinates(load):
     assert weather.place({"weatherPlace": "custom", "weatherLatitude": 0, "weatherLongitude": 0}) == (0, 0)
 
 
-def test_places_match_the_settings(load):
-    load("clock")
+@pytest.mark.parametrize("plugin", ("clock", "weather"))
+def test_places_match_the_settings(load, plugin):
+    load(plugin)
     places = sys.modules["nookboard_weather"].PLACES
-    manifest = json.loads((ROOT / "clock/manifest.json").read_text())
+    manifest = json.loads((ROOT / plugin / "manifest.json").read_text())
     choices = manifest["settings"]["properties"]["weatherPlace"]["oneOf"]
     assert {choice["const"] for choice in choices} == {*places, "custom"}
 
@@ -101,3 +102,61 @@ def test_pi_status(load, theme):
     assert "3시간 45분" in check(status.draw(settings, STATE))
     assert "전원 전압이 부족합니다" in check(status.draw(settings, BROKEN))
     check(status.draw(settings, UNKNOWN))
+
+
+def weather_report(now=5.0, high=6.3, low=-2.9, rain=0):
+    """An answer of the forecast API at 17:15."""
+    times = [f"2026-12-{22 + hour // 24}T{hour % 24:02}:00" for hour in range(17, 36)]
+    return {
+        "current": {"temperature_2m": now, "apparent_temperature": now - 3, "weather_code": 0, "is_day": 1},
+        "hourly": {
+            "time": times, "temperature_2m": [now] * 19, "weather_code": [61] * 19, "is_day": [0] * 19,
+            "precipitation_probability": [0, 0, 0, rain] + [None] * 15,
+        },
+        "daily": {
+            "time": [f"2026-12-{day}" for day in range(22, 27)], "weather_code": [2, 71, 3, 95, 0],
+            "temperature_2m_max": [high] * 5, "temperature_2m_min": [low] * 5,
+            "precipitation_probability_max": [rain, None, 0, 100, 5],
+        },
+    }
+
+
+def test_forecast_covers_every_hour(load):
+    report = load("weather", "forecast").read_weather(weather_report(rain=80))
+    assert [hour["name"] for hour in report["hours"]] == ["18시", "21시", "0시", "3시", "6시", "9시"]
+    assert [hour["rain"] for hour in report["hours"]] == [80, 0, 0, 0, 0, 0]  # It rains at 20:00.
+    assert [day["name"] for day in report["days"]] == ["오늘", "수", "목", "금", "토"]
+
+
+def test_air_quality_grades(load):
+    forecast = load("weather", "forecast")
+    grades = [forecast.grade(value, forecast.PM25)["grade"] for value in (15, 15.4, 16, 35, 36, 75, 76)]
+    assert grades == ["좋음", "좋음", "보통", "보통", "나쁨", "나쁨", "매우 나쁨"]
+    air = forecast.read_air({"current": {"pm10": 80, "pm2_5": 36}})
+    assert [part["bad"] for part in air.values()] == [False, True]
+
+
+def test_forecast_survives_missing_air_quality(load, monkeypatch):
+    forecast = load("weather", "forecast")
+
+    def fetch(host, *_, **__):
+        if "air" in host:
+            raise OSError("down")
+        return weather_report()
+
+    monkeypatch.setattr(forecast, "fetch", fetch)
+    assert forecast.load((0, 0), True)["air"] is None
+
+
+@pytest.mark.parametrize("theme", THEMES)
+def test_weather(load, theme):
+    weather = load("weather")
+    settings = {"theme": theme, "font": "body"}
+    air = weather.forecast.read_air({"current": {"pm10": 200, "pm2_5": 5}})
+    for numbers in ((5, 6.3, -2.9, 0), (-15, -8, -21, 100), (0, 0, 0, 30)):
+        report = weather.forecast.read_weather(weather_report(*numbers))
+        week = check(weather.draw("week", settings, report | {"air": None}))
+        assert "Open-Meteo" in week and "CAMS" not in week
+        assert "CAMS" not in check(weather.draw("today", settings, report | {"air": None}))
+        view = check(weather.draw("today", settings, report | {"air": air}))
+        assert "매우 나쁨 200" in view and "CAMS" in view

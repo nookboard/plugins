@@ -1,0 +1,104 @@
+{
+  "api": 1,
+  "id": "weather",
+  "name": "날씨 예보",
+  "version": "1.0.0",
+  "description": "시간대별·주간 날씨와 미세먼지를 시계와 같은 테마로 보여 줍니다. 데이터: Open-Meteo.com, CAMS (CC BY 4.0, 비상업용)",
+  "backend": { "runtime": "python", "entry": "main.py" },
+  "permissions": { "network": true },
+  "settings": {
+    "type": "object",
+    "properties": {
+      "weatherPlace": {
+        "title": "지역",
+        "description": "이 지역의 좌표와 Pi의 IP 주소가 Open-Meteo로 전달됩니다",
+        "default": "seoul",
+        "oneOf": [
+          { "const": "seoul", "title": "서울" },
+          { "const": "busan", "title": "부산" },
+          { "const": "incheon", "title": "인천" },
+          { "const": "daegu", "title": "대구" },
+          { "const": "daejeon", "title": "대전" },
+          { "const": "gwangju", "title": "광주" },
+          { "const": "ulsan", "title": "울산" },
+          { "const": "sejong", "title": "세종" },
+          { "const": "suwon", "title": "수원" },
+          { "const": "chuncheon", "title": "춘천" },
+          { "const": "gangneung", "title": "강릉" },
+          { "const": "cheongju", "title": "청주" },
+          { "const": "jeonju", "title": "전주" },
+          { "const": "jeju", "title": "제주" },
+          { "const": "tokyo", "title": "도쿄" },
+          { "const": "shanghai", "title": "상하이" },
+          { "const": "london", "title": "런던" },
+          { "const": "paris", "title": "파리" },
+          { "const": "newyork", "title": "뉴욕" },
+          { "const": "losangeles", "title": "로스앤젤레스" },
+          { "const": "custom", "title": "직접 입력" }
+        ]
+      },
+      "weatherLatitude": {
+        "type": "number",
+        "title": "위도",
+        "description": "지역이 직접 입력일 때만 씁니다. 예: 37.57",
+        "minimum": -90,
+        "maximum": 90
+      },
+      "weatherLongitude": {
+        "type": "number",
+        "title": "경도",
+        "description": "지역이 직접 입력일 때만 씁니다. 예: 126.98",
+        "minimum": -180,
+        "maximum": 180
+      }
+    }
+  },
+  "widgets": [
+    {
+      "id": "today",
+      "name": "오늘 날씨와 미세먼지",
+      "settings": {
+        "type": "object",
+        "properties": {
+          "theme": {
+            "title": "테마",
+            "description": "글꼴이 Pretendard (기본)이면 테마에 어울리는 글꼴을 씁니다. 도트의 큰 숫자는 글꼴을 바꿔도 그대로입니다",
+            "default": "basic",
+            "oneOf": [
+              { "const": "basic", "title": "기본" },
+              { "const": "standby", "title": "스탠바이" },
+              { "const": "material", "title": "머티리얼" },
+              { "const": "fluent", "title": "플루언트" },
+              { "const": "dot", "title": "도트" },
+              { "const": "flip", "title": "플립" }
+            ]
+          },
+          "font": { "type": "string", "format": "font", "title": "글꼴", "default": "body" }
+        }
+      }
+    },
+    {
+      "id": "week",
+      "name": "5일 예보",
+      "settings": {
+        "type": "object",
+        "properties": {
+          "theme": {
+            "title": "테마",
+            "description": "글꼴이 Pretendard (기본)이면 테마에 어울리는 글꼴을 씁니다. 도트의 큰 숫자는 글꼴을 바꿔도 그대로입니다",
+            "default": "basic",
+            "oneOf": [
+              { "const": "basic", "title": "기본" },
+              { "const": "standby", "title": "스탠바이" },
+              { "const": "material", "title": "머티리얼" },
+              { "const": "fluent", "title": "플루언트" },
+              { "const": "dot", "title": "도트" },
+              { "const": "flip", "title": "플립" }
+            ]
+          },
+          "font": { "type": "string", "format": "font", "title": "글꼴", "default": "body" }
+        }
+      }
+    }
+  ]
+}
