@@ -10,7 +10,7 @@
 | [`pi-status`](pi-status) | `overview` | Pi의 온도, CPU, 메모리, 저장 공간, 켜진 시간. 전원 전압이 부족하면 경고. 시계와 같은 테마 6종. |
 
 모두 플러그인 API 1을 씁니다.
-세 플러그인의 `backend/view.py`는 같은 파일입니다. 하나를 고치면 나머지에도 복사하세요.
+공통 테마와 화면 도우미는 `nookboard_plugin`, 날씨 지역과 아이콘은 `nookboard_weather`에 있으며 둘 다 코어가 제공합니다. 이 모듈이 없는 예전 코어에서는 실행되지 않으니 코어를 먼저 업데이트하세요.
 
 플러그인 작성법은 [플러그인 API 문서](https://github.com/nookboard/core/blob/main/docs/plugin-api.md)를 참고하세요.
 

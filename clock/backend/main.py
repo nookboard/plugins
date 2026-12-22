@@ -4,7 +4,7 @@ import sys
 import time
 
 import weather
-from view import GLYPHS, SKY, Screen, begin, box, column, flap, row, text
+from nookboard_plugin import GLYPHS, SKY, Screen, begin, box, column, flap, row, text
 
 REFRESH = 15 * 60
 RETRY = 60

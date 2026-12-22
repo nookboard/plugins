@@ -4,7 +4,7 @@ import calendar
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from view import GLYPHS, SKY, Screen, begin, column, flap, row, text
+from nookboard_plugin import GLYPHS, SKY, Screen, begin, column, flap, row, text
 
 WEEKDAYS = "월화수목금토일"  # In the order of Python's weekday().
 SATURDAY, SUNDAY = 5, 6

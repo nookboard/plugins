@@ -7,6 +7,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from nookboard.backends import SDK
 from nookboard.plugins import Manifest
 from nookboard.views import check_view
 
@@ -25,8 +26,9 @@ UNKNOWN = STATE | {"temperature": None, "undervoltage": None}
 @pytest.fixture
 def load(monkeypatch):
     def load(plugin, module="main"):
-        for name in ("main", "view", "weather"):
+        for name in ("main", "weather"):
             sys.modules.pop(name, None)
+        monkeypatch.syspath_prepend(SDK)
         monkeypatch.syspath_prepend(ROOT / plugin / "backend")
         return importlib.import_module(module)
 
@@ -43,10 +45,6 @@ def check(view):
 def test_manifest(plugin):
     manifest = Manifest.model_validate_json((ROOT / plugin / "manifest.json").read_text())
     assert manifest.api == 1 and manifest.id == plugin
-
-
-def test_every_plugin_has_the_same_view_module():
-    assert len({(ROOT / plugin / "backend/view.py").read_bytes() for plugin in PLUGINS}) == 1
 
 
 @pytest.mark.parametrize("theme", THEMES)
@@ -78,7 +76,8 @@ def test_custom_place_needs_both_coordinates(load):
 
 
 def test_places_match_the_settings(load):
-    places = load("clock", "weather").PLACES
+    load("clock")
+    places = sys.modules["nookboard_weather"].PLACES
     manifest = json.loads((ROOT / "clock/manifest.json").read_text())
     choices = manifest["settings"]["properties"]["weatherPlace"]["oneOf"]
     assert {choice["const"] for choice in choices} == {*places, "custom"}

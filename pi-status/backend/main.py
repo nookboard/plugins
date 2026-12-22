@@ -3,7 +3,7 @@
 import shutil
 from pathlib import Path
 
-from view import GLYPHS, SKY, Screen, begin, column, flap, row, text
+from nookboard_plugin import GLYPHS, SKY, Screen, begin, column, flap, row, text
 
 INTERVAL = 5
 FIRST_INTERVAL = 0.5  # CPU use is measured between two readings, so the first one takes this long.
