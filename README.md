@@ -7,7 +7,10 @@
 |---|---|---|
 | [`clock`](clock) | `digital` | 시간과 날짜, 날씨. 테마 6종 |
 | [`calendar`](calendar) | `month` | 이번 달 달력과 오늘 날짜. 시계와 같은 테마 6종 |
-| [`pi-status`](pi-status) | `overview` | Pi의 온도, CPU, 메모리, 저장 공간, 켜진 시간. 전원 전압이 부족하면 경고. 시계와 같은 테마 6종. `bubblewrap` 필요 |
+| [`pi-status`](pi-status) | `overview` | Pi의 온도, CPU, 메모리, 저장 공간, 켜진 시간. 전원 전압이 부족하면 경고. 시계와 같은 테마 6종. |
+
+모두 플러그인 API 1을 씁니다.
+세 플러그인의 `backend/view.py`는 같은 파일입니다. 하나를 고치면 나머지에도 복사하세요.
 
 플러그인 작성법은 [플러그인 API 문서](https://github.com/nookboard/core/blob/main/docs/plugin-api.md)를 참고하세요.
 
@@ -15,4 +18,12 @@
 
 `clock`의 날씨는 [Open-Meteo.com](https://open-meteo.com/)의 데이터([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))이며,
 기온을 정수로 반올림해 표시합니다. 무료 API는 비상업용으로만 쓸 수 있습니다. 날씨는 기본으로 꺼져 있고,
-켜면 선택한 지역의 좌표와 화면을 보는 기기의 IP 주소가 Open-Meteo로 전달됩니다.
+켜면 선택한 지역의 좌표와 Pi의 IP 주소가 Open-Meteo로 전달됩니다.
+
+## 테스트
+
+`core`를 이 저장소 옆에 받아 설치한 뒤 실행합니다.
+
+```bash
+../core/.venv/bin/pytest tests
+```

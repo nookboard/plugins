@@ -1,9 +1,11 @@
 {
-  "api": 0,
+  "api": 1,
   "id": "clock",
   "name": "시계",
-  "version": "0.4.1",
+  "version": "1.0.0",
   "description": "시간과 날짜, 날씨를 여러 테마로 보여 줍니다. 날씨 데이터: Open-Meteo.com (CC BY 4.0, 비상업용)",
+  "backend": { "runtime": "python", "entry": "main.py" },
+  "permissions": { "network": true },
   "settings": {
     "type": "object",
     "properties": {
@@ -24,7 +26,7 @@
       },
       "weatherPlace": {
         "title": "날씨 지역",
-        "description": "날씨를 켠 시계에 적용됩니다. 이 지역의 좌표와 화면을 보는 기기의 IP 주소가 Open-Meteo로 전달됩니다",
+        "description": "날씨를 켠 시계에 적용됩니다. 이 지역의 좌표와 Pi의 IP 주소가 Open-Meteo로 전달됩니다",
         "default": "seoul",
         "oneOf": [
           { "const": "seoul", "title": "서울" },
@@ -70,7 +72,6 @@
     {
       "id": "digital",
       "name": "디지털 시계",
-      "module": "digital.js",
       "settings": {
         "type": "object",
         "properties": {
