@@ -5,13 +5,14 @@
 
 | 플러그인 | 위젯 | 설명 |
 |---|---|---|
-| [`clock`](clock) | `digital` | 시간과 날짜, 날씨. 테마 6종 |
-| [`calendar`](calendar) | `month` | 이번 달 달력과 오늘 날짜. 시계와 같은 테마 6종 |
-| [`pi-status`](pi-status) | `overview` | Pi의 온도, CPU, 메모리, 저장 공간, 켜진 시간. 전원 전압이 부족하면 경고. 시계와 같은 테마 6종. |
-| [`weather`](weather) | `today`, `week` | 시간대별 날씨와 미세먼지, 5일 예보. 시계와 같은 테마 6종 |
+| [`clock`](clock) | `digital` | 시간과 날짜, 날씨. 테마 7종 |
+| [`calendar`](calendar) | `month` | 이번 달 달력과 오늘 날짜. 시계와 같은 테마 7종 |
+| [`pi-status`](pi-status) | `overview` | Pi의 온도, CPU, 메모리, 저장 공간, 켜진 시간. 전원 전압이 부족하면 경고. 시계와 같은 테마 7종. |
+| [`weather`](weather) | `today`, `week` | 시간대별 날씨와 5일 예보. 시계와 같은 테마 7종 |
 
 모두 플러그인 API 1을 씁니다.
-공통 테마와 화면 도우미는 `nookboard_plugin`, 날씨 지역과 아이콘은 `nookboard_weather`에 있으며 둘 다 코어가 제공합니다. 이 모듈이 없는 예전 코어에서는 실행되지 않으니 코어를 먼저 업데이트하세요.
+테마는 여백, 포스터, 꽃잎, 물결, 픽셀, 공항, 창밖입니다.
+실행 도우미는 `nookboard_plugin`, 테마의 그림은 `nookboard_scene`, 날씨 지역과 아이콘은 `nookboard_weather`에 있으며 모두 코어가 제공합니다. 이 모듈이 없는 예전 코어에서는 실행되지 않으니 코어를 먼저 업데이트하세요.
 
 플러그인 작성법은 [플러그인 API 문서](https://github.com/nookboard/core/blob/main/docs/plugin-api.md)를 참고하세요.
 
@@ -21,8 +22,7 @@
 기온을 정수로 반올림해 표시합니다. 무료 API는 비상업용으로만 쓸 수 있습니다. 날씨는 기본으로 꺼져 있고,
 켜면 선택한 지역의 좌표와 Pi의 IP 주소가 Open-Meteo로 전달됩니다.
 
-`weather`도 Open-Meteo를 쓰며, 화면에 놓으면 바로 선택한 지역의 좌표와 Pi의 IP 주소가 전달됩니다. 미세먼지는
-[CAMS](https://atmosphere.copernicus.eu/) 모델의 추정치라 가까운 측정소의 값과 다를 수 있고, 등급은 한국 환경부 기준입니다.
+`weather`도 Open-Meteo를 쓰며, 화면에 놓으면 바로 선택한 지역의 좌표와 Pi의 IP 주소가 전달됩니다.
 
 ## 테스트
 

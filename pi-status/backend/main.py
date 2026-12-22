@@ -3,7 +3,11 @@
 import shutil
 from pathlib import Path
 
-from nookboard_plugin import GLYPHS, SKY, Screen, begin, column, flap, row, text
+from nookboard_plugin import Screen, begin
+from nookboard_scene import (
+    BOARD, CREAM, DIM, RED, UNLIT, YELLOW, center, cookie, disc, discs, dot_number, fit, flap, hills, page, panel, ribbons,
+    right, ring, set_fonts, shapes, sky, stroke, words,
+)
 
 INTERVAL = 5
 FIRST_INTERVAL = 0.5  # CPU use is measured between two readings, so the first one takes this long.
@@ -56,14 +60,6 @@ def uptime():
         return int(float(file.read().split()[0]))
 
 
-def gigabytes(count):
-    return f"{count / 2**30:.{1 if count < 10 * 2**30 else 0}f}"
-
-
-def amount(usage):
-    return usage["used"] / usage["total"], f"{gigabytes(usage['used'])} / {gigabytes(usage['total'])}GB"
-
-
 def duration(seconds):
     minutes = seconds // 60
     hours, days = minutes // 60, minutes // 60 // 24
@@ -73,130 +69,153 @@ def duration(seconds):
 
 
 class Look:
-    """One widget: the readings, and the colors and fonts of its theme."""
+    """What the widget shows."""
 
-    def __init__(self, settings, state, ink, quiet, accent, track, alarm, font="body", weights=(400, 600, 400)):
-        self.state = state
-        self.ink, self.quiet, self.accent, self.track, self.alarm = ink, quiet, accent, track, alarm
-        self.font = font if settings["font"] == "body" else settings["font"]
-        self.label_weight, self.value_weight, self.note_weight = weights
+    def __init__(self, state):
         temperature = state["temperature"]
-        self.degrees = None if temperature is None else round(temperature)
         self.hot = temperature is not None and temperature >= HOT
+        self.degrees = "–" if temperature is None else str(round(temperature))
+        self.warmth = self.degrees + ("" if temperature is None else "°")
+        self.title = "온도 높음" if self.hot else "온도" if temperature is None else "온도 정상"
+        self.weak = bool(state["undervoltage"])
+        self.note = "전원 전압이 부족합니다" if self.weak else f"켜진 지 {duration(state['uptime'])}"
+        shares = {
+            "CPU": state["cpu"], "메모리": state["memory"]["used"] / state["memory"]["total"],
+            "저장 공간": state["disk"]["used"] / state["disk"]["total"],
+        }
+        # Name, share, text, and whether it is nearly full.
+        self.meters = [
+            (name, min(1, max(0, share)), f"{round(share * 100)}%", share >= FULL) for name, share in shares.items()
+        ]
 
-    def text(self, value, size, **more):
-        return text(value, size, **{"color": self.ink, "font": self.font} | more)
-
-    def label(self, value, size, **more):
-        return self.text(value, size, color=self.quiet, weight=self.label_weight, **more)
-
-    def temperature(self, size, color, **more):
-        """The number, with a small degree sign at its upper right."""
-        color = self.alarm if self.hot else color
-        number = "–" if self.degrees is None else str(self.degrees)
-        style = {"color": color, "weight": 700, "spacing": -0.03, "line": 1} | more
-        return row(self.text(number, size, **style), self.text("°", size / 2, **style), justify="center")
-
-    def meter(self, label, share, value, **bar):
-        high = share >= FULL
-        head = row(
-            self.label(label, 4.6),
-            self.text(value, 4.6, weight=self.value_weight, color=self.alarm if high else self.ink),
-            justify="between", align="baseline",
-        )
-        fill = {"color": self.alarm if high else self.accent, "track": self.track, "h": 2.6, "radius": 1.3}
-        return column(head, {"type": "bar", "value": min(1, max(0, share)), **fill, **bar}, gap=1.4)
-
-    def meters(self, segment=None, **more):
-        bar = {"segment": segment, "radius": 0} if segment else {}
-        state = self.state
-        return column(
-            self.meter("CPU", state["cpu"], f"{round(state['cpu'] * 100)}%", **bar),
-            self.meter("메모리", *amount(state["memory"]), **bar),
-            self.meter("저장 공간", *amount(state["disk"]), **bar),
-            **{"justify": "evenly", "grow": 1} | more,
-        )
-
-    def side(self, content, **more):
-        return column(self.label("온도", 5, **more.pop("label", {"align": "center"})), content,
-                      **{"w": 33, "justify": "center", "gap": 2} | more)
-
-    def note(self):
-        if self.state["undervoltage"]:
-            value, style = "전원 전압이 부족합니다", {"color": self.alarm, "weight": 700}
-        else:
-            value, style = f"켜진 지 {duration(self.state['uptime'])}", {"color": self.quiet, "weight": self.note_weight}
-        return self.text(value, 4.4, line=1.3, align="center", **style)
+    def said(self, size, x, y, w, color, alarm, align="left"):
+        """How long it has been running, or a warning, on up to two lines."""
+        return words(self.note, size, x, y, alarm if self.weak else color, 700 if self.weak else 600,
+                     w=w, align=align, wrap=True, line=1.2)
 
 
-def layout(look, side, meters, gap=5, pad=5, line=None, **more):
-    return column(row(side, meters, gap=gap, grow=1), line, look.note(), gap=2, pad=pad, **more)
+def plain(look):
+    ink, quiet, accent, alarm = "#f2f4f5", "#a3adb5", "#ffb454", "#ff8a80"
+    numbers = [(look.title, None, look.warmth, look.hot), *look.meters]
+    parts = []
+    for i, (name, _, value, high) in enumerate(numbers):
+        x, y = 6 + i % 2 * 48, 1.5 + i // 2 * 27.5
+        color = alarm if high else ink if i else accent
+        parts += [words(value, 17 if len(value) > 3 else 19, x, y, color, 500, spacing=-0.05),
+                  words(name, 5, x + 0.6, y + 19.5, quiet, 500)]
+    return page("#101418", parts, look.said(4.8, 6.6, 57.5, 90, quiet, alarm))
 
 
-def basic(look):
-    return layout(look, look.side(look.temperature(21, look.ink, weight=600)), look.meters())
+def poster(look):
+    dark = "#10291b"
+    color, pale = ("#ff5a36", "#ffd9cf") if look.hot else ("#8fe36b", "#c4e8b0")
+    parts = [
+        words(look.degrees, 56, 2, -8.5, dark, 900, spacing=-0.07) if len(look.degrees) < 3 else
+        words(look.degrees, 34, 2, 4, dark, 900, spacing=-0.07),
+        None if look.degrees == "–" else shapes(dark, ring(76, 8.6, 3.4, 2.6)),
+        right(look.title, 5.4, 96, 20, dark, 800), look.said(4.8, 66, 27.5, 30, dark, dark, "right"),
+    ]
+    for i, (name, _, value, high) in enumerate(look.meters):
+        x = 4 + i * 31.4
+        parts += [panel(x, 45, 29.2, 18, dark, 4), words(name, 4.8, x + 3, 47.8, pale, 700),
+                  words(value, 8.4, x + 3, 53.6, "#ff9d82" if high else "#fff", 800)]
+    return page(color, parts)
 
 
-def standby(look):
-    return layout(look, look.side(look.temperature(21, look.accent)), look.meters(), bg="#000")
+def petal(look):
+    shape, dark = ("#ff8f7a", "#4a0f0c") if look.hot else ("#7be0b0", "#06352a")
+    parts = [
+        shapes(shape, *cookie(27, 33.3, 25, 7, 0.34)), center(look.warmth, fit(look.warmth, 36, 18), 28.4, 15.5, dark, 800, spacing=-0.05),
+        center(look.title, 5.2, 27, 35, dark, 700), look.said(4.4, 11, 42, 32, dark, "#8f1408", "center"),
+    ]
+    for i, ((name, share, value, high), color) in enumerate(zip(look.meters, ("#ff9d5c", "#ffd45c", "#7be0b0"))):
+        y = 13 + i * 20.3
+        parts += [
+            shapes("#ffffff1f", ring(65, y, 7, 3.6)), shapes("#ff6f61" if high else color, ring(65, y, 7, 3.6, share)),
+            words(name, 4.8, 76.5, y - 6.6, "#a9d8c6"), words(value, 7.8, 76.3, y - 0.8, "#ffa79c" if high else "#fff", 800),
+        ]
+    return page("#06352a", parts)
 
 
-def material(look):
-    side = look.side(look.temperature(21, look.accent, weight=800), bg="#9eeffd", radius=6)
-    return layout(look, side, look.meters(bg="#cde7ec", radius=6, pad=[4, 0]), gap=2.5, pad=4, bg="#f5fafb")
+def bars(look, x, width, top, step, name, value, track, fill, alarm, alarm_text, thick=2.8):
+    """The meters below each other. "name" and "value" are the colors of the texts."""
+    parts = []
+    for i, (label, share, text, high) in enumerate(look.meters):
+        y, start = top + i * step, x + thick / 2
+        end = start + width - thick
+        parts += [
+            words(label, 5.2, x, y + 0.8, name), right(text, 6.4, x + width, y, alarm_text if high else value, 700),
+            shapes(track, stroke([(start, y + 10.4), (end, y + 10.4)], thick)),
+            shapes(alarm if high else fill, stroke([(start, y + 10.4), (start + (end - start) * share, y + 10.4)], thick)),
+        ]
+    return parts
 
 
-def fluent(look):
-    side = look.side(look.temperature(21, look.accent, weight=600))
-    card = layout(look, side, look.meters(), gap=3.5, pad=4, line=row(h=0.2, bg="#d1d1d1"),
-                  grow=1, bg="#fff", radius=2.4, shadow=True)
-    return column(card, bg=SKY, pad=4)
+def wave(look):
+    ink, quiet, alarm = "#0b2545", "#33517a", "#c42b1c"
+    return page(
+        {"stops": [[0, "#eaf3ff"], [1, "#c4dcfb"]], "angle": 135}, ribbons(20, 88, 0.8),
+        words(look.warmth, fit(look.warmth, 41, 24), 4.5, 4, alarm if look.hot else ink, spacing=-0.05),
+        words(look.title, 5.8, 6, 30, ink, 700), look.said(4.8, 6, 38, 39, quiet, alarm),
+        [panel(48, 4 + i * 20, 48, 18.5, "#ffffffe0", 2) for i in range(3)],
+        bars(look, 52, 40, 6.2, 20, quiet, ink, "#c0d5f0", "#0f5fc2", alarm, alarm, 2),
+    )
 
 
-def dot(look):
-    digits = "  " if look.degrees is None else f"{min(99, max(0, look.degrees)):02}"
-    number = {
-        "type": "dots", "value": digits, "glyphs": GLYPHS, "color": look.alarm if look.hot else look.ink, "w": 27,
-    }
-    degrees = row(number, look.text("°", 10, color=look.alarm, weight=700, line=1), align="start")
-    side = look.side(degrees, gap=4, align="start", label={})
-    return layout(look, side, look.meters(segment=2), bg="#000")
+def pixel(look):
+    color = RED if look.hot else "#fff"
+    digits = look.degrees if look.degrees == "–" else look.degrees.zfill(2)
+    wide = 18 if digits == "–" else 40 * min(1, 2 / len(digits))
+    lit, unlit, full, parts = [], [], [], []
+    for i, (name, share, value, high) in enumerate(look.meters):
+        y = 5 + i * 20.5
+        points = [(60 + j % 10 * 3.85, y + 10.5 + j // 10 * 3.85) for j in range(20)]
+        count = max(1, round(share * 20))
+        (full if high else lit).extend(points[:count])
+        unlit += points[count:]
+        parts += [words(name, 5, 58.3, y, DIM, 500), right(value, 6, 96, y - 0.6, RED if high else "#fff")]
+    groups = [shapes(shade, *discs(points, 1.5)) for shade, points in ((UNLIT, unlit), ("#fff", lit), (RED, full)) if points]
+    return page(
+        "#000", dot_number(digits, wide, 5, 6, color), None if digits == "–" else shapes(RED, ring(9 + wide, 9, 2.4, 1.7)), groups, parts,
+        words(look.title, 6.2, 5, 39, color), look.said(5, 5, 48.5, 46, DIM, RED),
+    )
 
 
-def flip(look):
-    white = {"color": "#ff8a70" if look.hot else "#f7f5ef", "weight": 700, "line": 1}
-    number = "–" if look.degrees is None else str(look.degrees)
-    unit = column(look.text("°", 9, **white), pad=[1.5, 1], at=[1, 0])
-    side = look.side(flap(look.text(number, 21, spacing=-0.03, **white), 35, unit))
-    return layout(look, side, look.meters(), bg="#f2b632")
+def airport(look):
+    alarm = "#ff8f7a"
+    digits, parts = look.degrees, []
+    wide = (43.2 - 1.2 * (len(digits) - 1)) / len(digits)
+    for i, digit in enumerate(digits):
+        parts.append(flap(digit, min(32, wide * 1.45), 4 + i * (wide + 1.2), 4, wide, 36, alarm if look.hot else CREAM))
+    for i, (name, _, value, high) in enumerate(look.meters):
+        y = 4 + i * 19.95
+        parts += [words(name, 5, 52, y + 6.6, "#d8d1bf"), flap(value, 7.2, 74, y, 22, 18.8, alarm if high else CREAM)]
+    return page(
+        BOARD, parts, flap(look.title, 6, 4, 42, 43.2, 10, alarm if look.hot else YELLOW),
+        look.said(4.4, 4, 53.8, 46, "#c9c2b0", alarm),
+    )
 
 
-THEMES = {
-    "basic": (basic, {"ink": "fg", "quiet": "muted", "accent": "fg", "track": "#7f7f7f4d", "alarm": "#ff8a80"}),
-    "standby": (standby, {
-        "ink": "#fff", "quiet": "#a1a1a6", "accent": "#ff9f0a", "track": "#2c2c2e", "alarm": "#ff6961",
-        "weights": (600, 600, 600),
-    }),
-    "material": (material, {
-        "ink": "#051f23", "quiet": "#3f484a", "accent": "#006876", "track": "#a9ccd2", "alarm": "#ba1a1a",
-        "font": "square", "weights": (700, 700, 700),
-    }),
-    "fluent": (fluent, {
-        "ink": "#242424", "quiet": "#616161", "accent": "#0f6cbd", "track": "#e0e0e0", "alarm": "#c50f1f",
-    }),
-    "dot": (dot, {
-        "ink": "#fff", "quiet": "#a3a3a3", "accent": "#fff", "track": "#262626", "alarm": "#ff4538", "font": "tech",
-    }),
-    "flip": (flip, {
-        "ink": "#1d1b16", "quiet": "#3d3414", "accent": "#1d1b16", "track": "#c99420", "alarm": "#8f1408",
-        "font": "tech", "weights": (700, 700, 700),
-    }),
+def window(look):
+    colors, ground = sky("hot" if look.hot else "machine")
+    paper, dark = ("#ffd0a8", "#7d1c26") if look.hot else ("#ffe3b0", "#0a3f4d")
+    return page(
+        colors, shapes("#ffffff1c", disc(22, 24, 17.5)), shapes(paper, disc(22, 24, 14.5)), hills(*ground, 48),
+        center(look.warmth, fit(look.warmth, 25, 13.5), 23, 17.2, dark, 700), words(look.title, 5.4, 6, 49.5, weight=700),
+        look.said(4.8, 6, 57.5, 88, "#e6f3f0", "#ffd45c"),
+        bars(look, 48, 47, 3.5, 14.6, "#fff", "#fff", "#ffffff38", paper, "#ff8f7a", "#ffd0c4"), anchor=1,
+    )
+
+
+THEMES = {  # And the font each one uses unless another is chosen.
+    "plain": (plain, "body"), "poster": (poster, "body"), "petal": (petal, "body"), "wave": (wave, "body"),
+    "pixel": (pixel, "tech"), "airport": (airport, "tech"), "window": (window, "body"),
 }
 
 
 def draw(settings, state):
-    theme, style = THEMES[settings["theme"]]
-    return theme(Look(settings, state, **style))
+    theme, font = THEMES[settings["theme"]]
+    return set_fonts(theme(Look(state)), {"text": font if settings["font"] == "body" else settings["font"]})
 
 
 def main():

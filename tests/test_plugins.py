@@ -3,7 +3,7 @@
 import importlib
 import json
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import pytest
@@ -13,7 +13,7 @@ from nookboard.views import check_view
 
 ROOT = Path(__file__).parent.parent
 PLUGINS = ("clock", "calendar", "pi-status", "weather")
-THEMES = ("basic", "standby", "material", "fluent", "dot", "flip")
+THEMES = ("plain", "poster", "petal", "wave", "pixel", "airport", "window")
 GB = 2**30
 STATE = {
     "temperature": 51.2, "cpu": 0.21, "memory": {"used": 2.4 * GB, "total": 3.7 * GB},
@@ -47,25 +47,45 @@ def test_manifest(plugin):
     assert manifest.api == 1 and manifest.id == plugin
 
 
+@pytest.mark.parametrize("plugin", PLUGINS)
+def test_themes_match_the_settings(load, plugin):
+    assert tuple(load(plugin).THEMES) == THEMES
+    for widget in json.loads((ROOT / plugin / "manifest.json").read_text())["widgets"]:
+        theme = widget["settings"]["properties"]["theme"]
+        assert tuple(choice["const"] for choice in theme["oneOf"]) == THEMES and theme["default"] == "plain"
+
+
 @pytest.mark.parametrize("theme", THEMES)
 def test_clock(load, theme):
     clock = load("clock")
-    report = {"now": 3, "high": 6, "low": -2, "icon": clock.weather.icon(2, True)}
+    now = datetime(2026, 12, 22, 20, 48, 56)
+    report = {"now": 3, "code": 2, "day": False}
     settings = {"theme": theme, "timeFont": "body", "dateFont": "body"}
     for half in (False, True):
         for seconds in (False, True):
             chosen = settings | {"hour12": half, "seconds": seconds}
-            with_weather = check(clock.draw(chosen | {"weather": True}, "Asia/Seoul", report))
+            with_weather = check(clock.draw(chosen | {"weather": True}, "Asia/Seoul", report, now))
             assert "3°" in with_weather and "Open-Meteo" in with_weather
-            assert "Open-Meteo" not in check(clock.draw(chosen | {"weather": False}, "", report))
-            assert "위도" in check(clock.draw(chosen | {"weather": True}, "", "위도를 입력하세요"))
+            assert "Open-Meteo" not in check(clock.draw(chosen | {"weather": False}, "", report, now))
+            assert "위도" in check(clock.draw(chosen | {"weather": True}, "", "위도를 입력하세요", now))
+
+
+@pytest.mark.parametrize("theme", THEMES)
+def test_clock_at_every_hour_and_in_every_weather(load, theme):
+    clock = load("clock")
+    settings = {"theme": theme, "timeFont": "body", "dateFont": "body", "hour12": False, "seconds": True, "weather": True}
+    for hour in range(24):
+        now = datetime(2026, 12, 22, hour, 7)
+        check(clock.draw(settings, "", None, now))
+        for code in (0, 2, 3, 45, 61, 73, 95):
+            check(clock.draw(settings, "", {"now": -12, "code": code, "day": 7 <= hour < 18}, now))
 
 
 def test_every_weather_code_has_a_valid_icon(load):
-    weather = load("clock", "weather")
+    clock = load("clock")
     for code in range(100):
         for day in (True, False):
-            check({"type": "icon", "size": 9, "paths": weather.icon(code, day)})
+            check({"type": "icon", "size": 9, "paths": clock.icon(code, day)})
 
 
 def test_custom_place_needs_both_coordinates(load):
@@ -92,7 +112,7 @@ def test_calendar(load, theme):
     for today in (date(2026, 2, 1), date(2026, 12, 22), date(2026, 8, 31)):
         for start in ("sunday", "monday"):
             view = check(calendar.draw(settings | {"weekStart": start}, today))
-            assert f"{today.year}년 {today.month}월" in view
+            assert f"{today.month}월" in view and f'"{today.day}' in view
 
 
 @pytest.mark.parametrize("theme", THEMES)
@@ -104,14 +124,14 @@ def test_pi_status(load, theme):
     check(status.draw(settings, UNKNOWN))
 
 
-def weather_report(now=5.0, high=6.3, low=-2.9, rain=0):
+def weather_report(now=5.0, high=6.3, low=-2.9, rain=0, code=0):
     """An answer of the forecast API at 17:15."""
-    times = [f"2026-12-{22 + hour // 24}T{hour % 24:02}:00" for hour in range(17, 36)]
+    times = [f"2026-12-{22 + hour // 24}T{hour % 24:02}:00" for hour in range(17, 30)]
     return {
-        "current": {"temperature_2m": now, "apparent_temperature": now - 3, "weather_code": 0, "is_day": 1},
+        "current": {"temperature_2m": now, "weather_code": code, "is_day": 1},
         "hourly": {
-            "time": times, "temperature_2m": [now] * 19, "weather_code": [61] * 19, "is_day": [0] * 19,
-            "precipitation_probability": [0, 0, 0, rain] + [None] * 15,
+            "time": times, "temperature_2m": [now + i for i in range(13)],
+            "precipitation_probability": [0, 0, 0, rain] + [None] * 9,
         },
         "daily": {
             "time": [f"2026-12-{day}" for day in range(22, 27)], "weather_code": [2, 71, 3, 95, 0],
@@ -121,42 +141,23 @@ def weather_report(now=5.0, high=6.3, low=-2.9, rain=0):
     }
 
 
-def test_forecast_covers_every_hour(load):
-    report = load("weather", "forecast").read_weather(weather_report(rain=80))
-    assert [hour["name"] for hour in report["hours"]] == ["18시", "21시", "0시", "3시", "6시", "9시"]
-    assert [hour["rain"] for hour in report["hours"]] == [80, 0, 0, 0, 0, 0]  # It rains at 20:00.
+def test_forecast(load):
+    report = load("weather", "forecast").read(weather_report(rain=80))
+    assert [(hour["name"], hour["degrees"]) for hour in report["hours"]] == [
+        ("지금", 5), ("18시", 6), ("21시", 9), ("0시", 12), ("3시", 15),
+    ]
+    assert report["rain"] == 80  # At 20:00, between two columns.
     assert [day["name"] for day in report["days"]] == ["오늘", "수", "목", "금", "토"]
-
-
-def test_air_quality_grades(load):
-    forecast = load("weather", "forecast")
-    grades = [forecast.grade(value, forecast.PM25)["grade"] for value in (15, 15.4, 16, 35, 36, 75, 76)]
-    assert grades == ["좋음", "좋음", "보통", "보통", "나쁨", "나쁨", "매우 나쁨"]
-    air = forecast.read_air({"current": {"pm10": 80, "pm2_5": 36}})
-    assert [part["bad"] for part in air.values()] == [False, True]
-
-
-def test_forecast_survives_missing_air_quality(load, monkeypatch):
-    forecast = load("weather", "forecast")
-
-    def fetch(host, *_, **__):
-        if "air" in host:
-            raise OSError("down")
-        return weather_report()
-
-    monkeypatch.setattr(forecast, "fetch", fetch)
-    assert forecast.load((0, 0), True)["air"] is None
+    assert [day["rain"] for day in report["days"]] == [80, 0, 0, 100, 5]
 
 
 @pytest.mark.parametrize("theme", THEMES)
 def test_weather(load, theme):
     weather = load("weather")
     settings = {"theme": theme, "font": "body"}
-    air = weather.forecast.read_air({"current": {"pm10": 200, "pm2_5": 5}})
-    for numbers in ((5, 6.3, -2.9, 0), (-15, -8, -21, 100), (0, 0, 0, 30)):
-        report = weather.forecast.read_weather(weather_report(*numbers))
-        week = check(weather.draw("week", settings, report | {"air": None}))
-        assert "Open-Meteo" in week and "CAMS" not in week
-        assert "CAMS" not in check(weather.draw("today", settings, report | {"air": None}))
-        view = check(weather.draw("today", settings, report | {"air": air}))
-        assert "매우 나쁨 200" in view and "CAMS" in view
+    for numbers in ((5, 6.3, -2.9, 0), (-15, -8, -21, 100, 73), (0, 0, 0, 30, 45), (38, 39, 30, 90, 95)):
+        report = weather.forecast.read(weather_report(*numbers))
+        today = check(weather.draw("today", settings, report))
+        assert "Open-Meteo" in today and ("강수 " in today or not numbers[3])
+        week = check(weather.draw("week", settings, report))
+        assert "Open-Meteo" in week and "100%" in week

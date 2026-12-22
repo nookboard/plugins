@@ -2,7 +2,7 @@
   "api": 1,
   "id": "clock",
   "name": "시계",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "시간과 날짜, 날씨를 여러 테마로 보여 줍니다. 날씨 데이터: Open-Meteo.com (CC BY 4.0, 비상업용)",
   "backend": { "runtime": "python", "entry": "main.py" },
   "permissions": { "network": true },
@@ -77,15 +77,16 @@
         "properties": {
           "theme": {
             "title": "테마",
-            "description": "글꼴이 Pretendard (기본)이면 테마에 어울리는 글꼴을 씁니다. 도트의 숫자는 글꼴을 바꿔도 그대로입니다",
-            "default": "basic",
+            "description": "글꼴이 Pretendard (기본)이면 테마에 어울리는 글꼴을 씁니다. 픽셀의 숫자는 글꼴을 바꿔도 그대로입니다",
+            "default": "plain",
             "oneOf": [
-              { "const": "basic", "title": "기본" },
-              { "const": "standby", "title": "스탠바이" },
-              { "const": "material", "title": "머티리얼" },
-              { "const": "fluent", "title": "플루언트" },
-              { "const": "dot", "title": "도트" },
-              { "const": "flip", "title": "플립" }
+              { "const": "plain", "title": "여백" },
+              { "const": "poster", "title": "포스터" },
+              { "const": "petal", "title": "꽃잎" },
+              { "const": "wave", "title": "물결" },
+              { "const": "pixel", "title": "픽셀" },
+              { "const": "airport", "title": "공항" },
+              { "const": "window", "title": "창밖" }
             ]
           },
           "weather": { "type": "boolean", "title": "날씨 표시", "default": false },
