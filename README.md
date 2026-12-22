@@ -5,6 +5,12 @@
 
 | 플러그인 | 위젯 | 설명 |
 |---|---|---|
-| [`clock`](clock) | `digital` | 시간과 날짜 |
+| [`clock`](clock) | `digital` | 시간과 날짜, 날씨. 테마 6종 |
 
 플러그인 작성법은 [플러그인 API 문서](https://github.com/nookboard/core/blob/main/docs/plugin-api.md)를 참고하세요.
+
+## 외부 데이터
+
+`clock`의 날씨는 [Open-Meteo.com](https://open-meteo.com/)의 데이터([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))이며,
+기온을 정수로 반올림해 표시합니다. 무료 API는 비상업용으로만 쓸 수 있습니다. 날씨는 기본으로 꺼져 있고,
+켜면 선택한 지역의 좌표와 화면을 보는 기기의 IP 주소가 Open-Meteo로 전달됩니다.

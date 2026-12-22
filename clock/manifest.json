@@ -2,8 +2,8 @@
   "api": 0,
   "id": "clock",
   "name": "시계",
-  "version": "0.3.0",
-  "description": "시간과 날짜를 보여 줍니다",
+  "version": "0.4.0",
+  "description": "시간과 날짜, 날씨를 여러 테마로 보여 줍니다. 날씨 데이터: Open-Meteo.com (CC BY 4.0, 비상업용)",
   "settings": {
     "type": "object",
     "properties": {
@@ -21,6 +21,48 @@
           { "const": "America/New_York", "title": "뉴욕" },
           { "const": "America/Los_Angeles", "title": "로스앤젤레스" }
         ]
+      },
+      "weatherPlace": {
+        "title": "날씨 지역",
+        "description": "날씨를 켠 시계에 적용됩니다. 이 지역의 좌표와 화면을 보는 기기의 IP 주소가 Open-Meteo로 전달됩니다",
+        "default": "seoul",
+        "oneOf": [
+          { "const": "seoul", "title": "서울" },
+          { "const": "busan", "title": "부산" },
+          { "const": "incheon", "title": "인천" },
+          { "const": "daegu", "title": "대구" },
+          { "const": "daejeon", "title": "대전" },
+          { "const": "gwangju", "title": "광주" },
+          { "const": "ulsan", "title": "울산" },
+          { "const": "sejong", "title": "세종" },
+          { "const": "suwon", "title": "수원" },
+          { "const": "chuncheon", "title": "춘천" },
+          { "const": "gangneung", "title": "강릉" },
+          { "const": "cheongju", "title": "청주" },
+          { "const": "jeonju", "title": "전주" },
+          { "const": "jeju", "title": "제주" },
+          { "const": "tokyo", "title": "도쿄" },
+          { "const": "shanghai", "title": "상하이" },
+          { "const": "london", "title": "런던" },
+          { "const": "paris", "title": "파리" },
+          { "const": "newyork", "title": "뉴욕" },
+          { "const": "losangeles", "title": "로스앤젤레스" },
+          { "const": "custom", "title": "직접 입력" }
+        ]
+      },
+      "weatherLatitude": {
+        "type": "number",
+        "title": "위도",
+        "description": "날씨 지역이 직접 입력일 때만 씁니다. 예: 37.57",
+        "minimum": -90,
+        "maximum": 90
+      },
+      "weatherLongitude": {
+        "type": "number",
+        "title": "경도",
+        "description": "날씨 지역이 직접 입력일 때만 씁니다. 예: 126.98",
+        "minimum": -180,
+        "maximum": 180
       }
     }
   },
@@ -32,6 +74,20 @@
       "settings": {
         "type": "object",
         "properties": {
+          "theme": {
+            "title": "테마",
+            "description": "글꼴이 Pretendard (기본)이면 테마에 어울리는 글꼴을 씁니다. 도트의 숫자는 글꼴을 바꿔도 그대로입니다",
+            "default": "basic",
+            "oneOf": [
+              { "const": "basic", "title": "기본" },
+              { "const": "standby", "title": "스탠바이" },
+              { "const": "material", "title": "머티리얼" },
+              { "const": "fluent", "title": "플루언트" },
+              { "const": "dot", "title": "도트" },
+              { "const": "flip", "title": "플립" }
+            ]
+          },
+          "weather": { "type": "boolean", "title": "날씨 표시", "default": false },
           "hour12": { "type": "boolean", "title": "12시간제", "default": false },
           "seconds": { "type": "boolean", "title": "초 표시", "default": false },
           "timeFont": { "type": "string", "format": "font", "title": "시간 글꼴", "default": "body" },
