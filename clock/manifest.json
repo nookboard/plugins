@@ -2,7 +2,7 @@
   "api": 0,
   "id": "clock",
   "name": "시계",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "시간과 날짜를 보여 줍니다",
   "settings": {
     "type": "object",
@@ -33,7 +33,9 @@
         "type": "object",
         "properties": {
           "hour12": { "type": "boolean", "title": "12시간제", "default": false },
-          "seconds": { "type": "boolean", "title": "초 표시", "default": false }
+          "seconds": { "type": "boolean", "title": "초 표시", "default": false },
+          "timeFont": { "type": "string", "format": "font", "title": "시간 글꼴", "default": "body" },
+          "dateFont": { "type": "string", "format": "font", "title": "날짜 글꼴", "default": "body" }
         }
       }
     }
