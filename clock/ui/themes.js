@@ -25,7 +25,7 @@ const BASE = `
   .now { font-size: calc(9 * var(--u)); }
   .range { font-size: calc(4.2 * var(--u)); color: var(--quiet); }
   .range span { display: block; }
-  .credit { grid-column: 1 / -1; font-size: max(8px, calc(2.5 * var(--u))); color: var(--quiet); }
+  .credit { grid-column: 1 / -1; margin-top: calc(.6 * var(--u)); font-size: max(8px, calc(2.8 * var(--u))); color: var(--quiet); }
   .hint { grid-column: 1 / -1; font-size: calc(4.2 * var(--u)); color: var(--quiet); white-space: normal; max-width: calc(48 * var(--u)); }
 `;
 
@@ -76,6 +76,7 @@ const standby = `${FULL}
   .ampm { margin-right: calc(2 * var(--u)); color: var(--ink); font-size: calc(6 * var(--u)); letter-spacing: 0; }
   .date { font-weight: 600; }
   .now { font-weight: 700; }
+  .credit { text-align: right; }
   .dry .date { grid-column: 1 / -1; justify-self: center; font-size: calc(7 * var(--u)); }
 `;
 
@@ -126,6 +127,7 @@ const material = `${FULL}
   .now { font-size: calc(7.5 * var(--u)); font-weight: 800; }
   .range { grid-column: 1 / -1; }
   .range, .credit { white-space: normal; }
+  .credit { font-size: max(7px, calc(2.4 * var(--u))); }
   .range span { display: inline-block; margin-right: .5em; font-size: calc(3.5 * var(--u)); white-space: nowrap; }
 `;
 
@@ -155,6 +157,7 @@ const dot = `${FULL}
   .face { display: grid; grid-template: 1fr auto / 1fr auto; align-items: center; }
   .time { grid-column: 1 / -1; }
   .ampm { display: block; margin-bottom: calc(3 * var(--u)); font-size: calc(5.4 * var(--u)); }
+  .credit { text-align: right; }
   .dots { display: block; width: 100%; fill: #262626; }
   .dots .on { fill: var(--ink); }
   .dots .red.on { fill: var(--accent); }
@@ -206,6 +209,7 @@ const flip = `${FULL}
   }
   .date { font-weight: 700; }
   .now { font-weight: 700; }
+  .credit { text-align: right; }
   .dry .date { grid-column: 1 / -1; justify-self: center; font-size: calc(7 * var(--u)); }
 `;
 

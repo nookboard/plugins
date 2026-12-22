@@ -108,6 +108,6 @@ function weatherParts({ icon, label, now, high, low }) {
     svg,
     element("div", "now", degrees(now)),
     element("div", "range", element("span", "", `최고 ${degrees(high)}`), element("span", "", `최저 ${degrees(low)}`)),
-    element("div", "credit", "날씨: Open-Meteo.com"),
+    element("div", "credit", "Open-Meteo · CC\u00a0BY\u00a04.0"),
   ];
 }

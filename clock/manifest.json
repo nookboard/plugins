@@ -2,7 +2,7 @@
   "api": 0,
   "id": "clock",
   "name": "시계",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "시간과 날짜, 날씨를 여러 테마로 보여 줍니다. 날씨 데이터: Open-Meteo.com (CC BY 4.0, 비상업용)",
   "settings": {
     "type": "object",
