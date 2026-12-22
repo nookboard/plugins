@@ -198,7 +198,7 @@ def test_bus_widget_says_what_is_missing(load):
     bus = load("andong-bus")
     stops = bus.arrivals.read_stops([{"stopId": 1, "serviceId": "540413", "stopName": "안동터미널"}] * 2)
     rows = {stop: [bus_row("110", "정보 없음")] for stop in stops.values()}
-    assert "번호를 입력하세요" in check(bus.show(BUS | {"stop": " "}, stops, {}, NOON))
+    assert "정류장을 고르세요" in check(bus.show(BUS | {"stop": " "}, stops, {}, NOON))
     assert "999999번 정류장을 찾을 수 없습니다" in check(bus.show(BUS | {"stop": "999999"}, stops, {}, NOON))
     empty = check(bus.show(BUS, stops, rows, NOON))
     assert "안동터미널" in empty and "버스가 없습니다" in empty
@@ -216,3 +216,15 @@ def test_andong_bus(load, theme):
     for hour in (3, 12):
         view = check(bus.draw(BUS | {"theme": theme}, "안동역(안동터미널)", buses, NOON.replace(hour=hour)))
         assert all(text in view for text in ("안동역", "순환1-1", "곧 도착", "12분", "8:25", "기점"))
+
+
+def test_stops_to_choose_from(load, monkeypatch):
+    bus = load("andong-bus")
+    choices = json.loads((ROOT / "andong-bus" / "stops.json").read_text())
+    assert len({choice["const"] for choice in choices}) == len(choices) > 1000
+    assert all(set(choice) == {"const", "title", "description"} for choice in choices)
+
+    monkeypatch.syspath_prepend(ROOT / "tools")
+    rows = [{"stopId": i, "serviceId": str(i), "stopName": name} for i, name in enumerate("가나나다")]
+    found = importlib.import_module("andong_stops").choices(bus.arrivals.read_stops(rows), [rows[:3], rows[:2]])
+    assert [(one["const"], one["description"]) for one in found] == [("0", "다음 나 · 0"), ("1", "종점 · 1"), ("2", "종점 · 2")]

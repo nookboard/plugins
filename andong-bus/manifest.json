@@ -2,7 +2,7 @@
   "api": 1,
   "id": "andong-bus",
   "name": "안동 버스",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "안동 시내버스 정류장의 도착 예정 버스를 시계와 같은 테마로 보여 줍니다. 데이터: 안동시 버스정보시스템 (비공식)",
   "backend": { "runtime": "python", "entry": "main.py" },
   "permissions": { "network": true },
@@ -15,8 +15,10 @@
         "properties": {
           "stop": {
             "type": "string",
-            "title": "정류장 번호",
-            "description": "여섯 자리 숫자. 예: 540413 (안동터미널). 정류장을 더 보려면 위젯을 추가하세요",
+            "format": "search",
+            "choices": "stops.json",
+            "title": "정류장",
+            "description": "이름이나 여섯 자리 번호로 찾습니다. 코어가 0.6.0보다 낮으면 번호만 쓸 수 있습니다. 정류장을 더 보려면 위젯을 추가하세요",
             "default": "",
             "maxLength": 10
           },

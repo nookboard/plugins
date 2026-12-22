@@ -128,7 +128,7 @@ def show(settings, stops, rows, now):
     """The view of one widget."""
     number = settings["stop"].strip()
     if not number:
-        return draw(settings, "안동 버스", "위젯 설정에서 정류장 번호를 입력하세요", now)
+        return draw(settings, "안동 버스", "위젯 설정에서 정류장을 고르세요", now)
     stop = stops.get(number)
     if stop is None:
         return draw(settings, "안동 버스", f"{number}번 정류장을 찾을 수 없습니다", now)
