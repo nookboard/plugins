@@ -12,7 +12,7 @@ from nookboard.plugins import Manifest
 from nookboard.views import check_view
 
 ROOT = Path(__file__).parent.parent
-PLUGINS = ("clock", "calendar", "pi-status", "weather")
+PLUGINS = ("clock", "calendar", "pi-status", "weather", "andong-bus")
 THEMES = ("plain", "poster", "petal", "wave", "pixel", "airport", "window")
 GB = 2**30
 STATE = {
@@ -26,7 +26,7 @@ UNKNOWN = STATE | {"temperature": None, "undervoltage": None}
 @pytest.fixture
 def load(monkeypatch):
     def load(plugin, module="main"):
-        for name in ("main", "weather", "forecast"):
+        for name in ("main", "weather", "forecast", "arrivals"):
             sys.modules.pop(name, None)
         monkeypatch.syspath_prepend(SDK)
         monkeypatch.syspath_prepend(ROOT / plugin / "backend")
@@ -161,3 +161,58 @@ def test_weather(load, theme):
         assert "Open-Meteo" in today and ("강수 " in today or not numbers[3])
         week = check(weather.draw("week", settings, report))
         assert "Open-Meteo" in week and "100%" in week
+
+
+NOON = datetime(2026, 12, 23, 12, 0)
+BUS = {"theme": "plain", "font": "body", "stop": "540413", "routes": "", "name": ""}
+
+
+def bus_row(route, text, order=5, via="교보생명 -> 하회마을"):
+    return {"routeName": route, "via": via, "stationOrd": order, "provideType": text}
+
+
+def test_buses_are_sorted_by_when_they_come(load):
+    arrivals = load("andong-bus", "arrivals")
+    rows = [
+        bus_row("1", "정보 없음"), bus_row("2", "6시 10분 출발 예정"), bus_row("3", "12시 30분 출발 예정", order=1),
+        bus_row("4", "약 12분후 도착"), bus_row("5", "곧 도착"), bus_row("6", "약 3분후 도착"), bus_row("7", None),
+        bus_row("8", "11시 55분 출발 예정"), bus_row("9", "우회 운행"),
+    ]
+    buses = arrivals.read_buses(rows, set(), NOON)
+    assert [(bus.route, bus.when, bus.note, bus.soon) for bus in buses] == [
+        ("5", "곧 도착", "", True), ("6", "3분", "", True), ("4", "12분", "", False), ("9", "우회 운행", "", False),
+        ("8", "11:55", "기점 출발", False), ("3", "12:30", "출발", False), ("2", "6:10", "기점 출발", False),
+    ]
+    assert buses[0].to == "하회마을"
+
+
+def test_only_chosen_routes_are_shown(load):
+    bus = load("andong-bus")
+    stop = bus.arrivals.Stop(1, "540413", "안동터미널")
+    rows = {stop: [bus_row(route, "곧 도착") for route in ("11", "110", "순환1", "순환1-1")]}
+    view = check(bus.show(BUS | {"routes": " 110, 순환1 "}, {"540413": stop}, rows, NOON))
+    assert '"110"' in view and '"순환1"' in view and '"11"' not in view and "순환1-1" not in view
+
+
+def test_bus_widget_says_what_is_missing(load):
+    bus = load("andong-bus")
+    stops = bus.arrivals.read_stops([{"stopId": 1, "serviceId": "540413", "stopName": "안동터미널"}] * 2)
+    rows = {stop: [bus_row("110", "정보 없음")] for stop in stops.values()}
+    assert "번호를 입력하세요" in check(bus.show(BUS | {"stop": " "}, stops, {}, NOON))
+    assert "999999번 정류장을 찾을 수 없습니다" in check(bus.show(BUS | {"stop": "999999"}, stops, {}, NOON))
+    empty = check(bus.show(BUS, stops, rows, NOON))
+    assert "안동터미널" in empty and "버스가 없습니다" in empty
+    assert "집 앞" in check(bus.show(BUS | {"name": "집 앞"}, stops, rows, NOON))
+
+
+@pytest.mark.parametrize("theme", THEMES)
+def test_andong_bus(load, theme):
+    bus = load("andong-bus")
+    rows = [
+        bus_row("순환1-1", "곧 도착"), bus_row("급행2", "약 12분후 도착", via="봉정사 -> 안동시농산물도매시장앞"),
+        bus_row("110", "8시 25분 출발 예정"), bus_row("210", "21시 05분 출발 예정", order=1), bus_row("999", "정보 없음"),
+    ]
+    buses = bus.arrivals.read_buses(rows, set(), NOON)
+    for hour in (3, 12):
+        view = check(bus.draw(BUS | {"theme": theme}, "안동역(안동터미널)", buses, NOON.replace(hour=hour)))
+        assert all(text in view for text in ("안동역", "순환1-1", "곧 도착", "12분", "8:25", "기점"))

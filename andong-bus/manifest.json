@@ -1,0 +1,61 @@
+{
+  "api": 1,
+  "id": "andong-bus",
+  "name": "안동 버스",
+  "version": "1.0.0",
+  "description": "안동 시내버스 정류장의 도착 예정 버스를 시계와 같은 테마로 보여 줍니다. 데이터: 안동시 버스정보시스템 (비공식)",
+  "backend": { "runtime": "python", "entry": "main.py" },
+  "permissions": { "network": true },
+  "widgets": [
+    {
+      "id": "stop",
+      "name": "정류장 도착 정보",
+      "settings": {
+        "type": "object",
+        "properties": {
+          "stop": {
+            "type": "string",
+            "title": "정류장 번호",
+            "description": "여섯 자리 숫자. 예: 540413 (안동터미널). 정류장을 더 보려면 위젯을 추가하세요",
+            "default": "",
+            "maxLength": 10
+          },
+          "routes": {
+            "type": "string",
+            "title": "노선",
+            "description": "보여 줄 노선 번호를 쉼표로 나눠 적습니다. 비우면 모든 노선. 예: 110, 순환1, 급행2",
+            "default": "",
+            "maxLength": 200
+          },
+          "name": {
+            "type": "string",
+            "title": "표시 이름",
+            "description": "비우면 정류장 이름을 씁니다. 예: 집 앞",
+            "default": "",
+            "maxLength": 20
+          },
+          "theme": {
+            "title": "테마",
+            "description": "글꼴이 Pretendard (기본)이면 테마에 어울리는 글꼴을 씁니다",
+            "default": "plain",
+            "oneOf": [
+              { "const": "plain", "title": "여백" },
+              { "const": "poster", "title": "포스터" },
+              { "const": "petal", "title": "꽃잎" },
+              { "const": "wave", "title": "물결" },
+              { "const": "pixel", "title": "픽셀" },
+              { "const": "airport", "title": "공항" },
+              { "const": "window", "title": "창밖" }
+            ]
+          },
+          "font": {
+            "type": "string",
+            "format": "font",
+            "title": "글꼴",
+            "default": "body"
+          }
+        }
+      }
+    }
+  ]
+}
