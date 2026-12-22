@@ -1,0 +1,20 @@
+{
+  "api": 0,
+  "id": "clock",
+  "name": "시계",
+  "version": "0.1.0",
+  "widgets": [
+    {
+      "id": "digital",
+      "name": "디지털 시계",
+      "module": "digital.js",
+      "settings": {
+        "type": "object",
+        "properties": {
+          "hour12": { "type": "boolean", "title": "12시간제", "default": false },
+          "seconds": { "type": "boolean", "title": "초 표시", "default": false }
+        }
+      }
+    }
+  ]
+}
