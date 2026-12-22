@@ -6,6 +6,7 @@
 | 플러그인 | 위젯 | 설명 |
 |---|---|---|
 | [`clock`](clock) | `digital` | 시간과 날짜, 날씨. 테마 6종 |
+| [`calendar`](calendar) | `month` | 이번 달 달력과 오늘 날짜. 시계와 같은 테마 6종 |
 
 플러그인 작성법은 [플러그인 API 문서](https://github.com/nookboard/core/blob/main/docs/plugin-api.md)를 참고하세요.
 

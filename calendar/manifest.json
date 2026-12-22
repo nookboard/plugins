@@ -1,0 +1,62 @@
+{
+  "api": 0,
+  "id": "calendar",
+  "name": "캘린더",
+  "version": "0.1.0",
+  "description": "이번 달 달력과 오늘 날짜를 시계와 같은 테마로 보여 줍니다",
+  "settings": {
+    "type": "object",
+    "properties": {
+      "timeZone": {
+        "title": "시간대",
+        "description": "이 플러그인의 모든 달력에 적용됩니다",
+        "default": "",
+        "oneOf": [
+          { "const": "", "title": "기기 시간대" },
+          { "const": "Asia/Seoul", "title": "서울" },
+          { "const": "Asia/Tokyo", "title": "도쿄" },
+          { "const": "Asia/Shanghai", "title": "상하이" },
+          { "const": "Europe/London", "title": "런던" },
+          { "const": "Europe/Paris", "title": "파리" },
+          { "const": "America/New_York", "title": "뉴욕" },
+          { "const": "America/Los_Angeles", "title": "로스앤젤레스" }
+        ]
+      }
+    }
+  },
+  "widgets": [
+    {
+      "id": "month",
+      "name": "월간 달력",
+      "module": "month.js",
+      "settings": {
+        "type": "object",
+        "properties": {
+          "theme": {
+            "title": "테마",
+            "description": "글꼴이 Pretendard (기본)이면 테마에 어울리는 글꼴을 씁니다. 도트의 큰 숫자는 글꼴을 바꿔도 그대로입니다",
+            "default": "basic",
+            "oneOf": [
+              { "const": "basic", "title": "기본" },
+              { "const": "standby", "title": "스탠바이" },
+              { "const": "material", "title": "머티리얼" },
+              { "const": "fluent", "title": "플루언트" },
+              { "const": "dot", "title": "도트" },
+              { "const": "flip", "title": "플립" }
+            ]
+          },
+          "weekStart": {
+            "title": "한 주의 시작",
+            "default": "sunday",
+            "oneOf": [
+              { "const": "sunday", "title": "일요일" },
+              { "const": "monday", "title": "월요일" }
+            ]
+          },
+          "titleFont": { "type": "string", "format": "font", "title": "제목과 오늘 날짜 글꼴", "default": "body" },
+          "gridFont": { "type": "string", "format": "font", "title": "달력 글꼴", "default": "body" }
+        }
+      }
+    }
+  ]
+}
