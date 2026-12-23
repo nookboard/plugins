@@ -7,7 +7,7 @@
 |---|---|---|
 | [`clock`](clock) | `digital` | 시간과 날짜, 날씨 |
 | [`world-clock`](world-clock) | `cities` | 최대 네 도시의 시각과 시차, 낮과 밤 |
-| [`calendar`](calendar) | `month` | 이번 달 달력과 오늘 날짜 |
+| [`calendar`](calendar) | `month` | 이번 달 달력과 오늘 날짜, 한국 공휴일 |
 | [`pi-status`](pi-status) | `overview` | Pi의 온도, CPU, 메모리, 저장 공간, 켜진 시간. 전원 전압이 부족하면 경고 |
 | [`weather`](weather) | `today`, `week` | 시간대별 날씨와 5일 예보 |
 | [`andong-bus`](andong-bus) | `stop` | 안동 시내버스 정류장의 도착 예정 버스 |
@@ -47,9 +47,18 @@
 
 정류장마다 위젯을 하나씩 놓고, 위젯 설정에서 이름이나 여섯 자리 번호로 정류장을 찾아 고릅니다.
 이름이 같은 정류장은 다음 정류장을 보고 구분하세요. 이름 검색은 코어 0.6.0부터 됩니다. 노선이 많은 정류장에서는 볼 노선만 적으세요.
+운행 중인 버스는 지금 있는 정류장과 남은 정거장 수를, 아직 출발하지 않은 버스는 종점을 "○○행"으로 보여 줍니다.
 "기점 출발"이 붙은 시각은 이 정류장에 오는 시각이 아니라 버스가 첫 정류장을 떠나는 시각입니다.
 
 정류장 목록은 `andong-bus/stops.json`에 있습니다. 정류장이 바뀌면 `python3 tools/andong_stops.py`로 다시 만들고 `version`을 올리세요.
+
+### 공휴일
+
+`calendar/holidays.json`에 2036년까지의 한국 공휴일과 대체공휴일이 있습니다. 임시공휴일이 생기거나 법이 바뀌면 다시 만들고 `version`을 올리세요.
+
+```bash
+uv run --no-project --with holidays python tools/korean_holidays.py
+```
 
 ## 테스트
 

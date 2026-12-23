@@ -38,12 +38,19 @@ class Look:
 
 # For every theme
 
+def plain_hour(node):
+    """8:48 instead of 08:48, in a size at which 12:48 fits too. Stacked digits keep their zero, to stay in line."""
+    [sign] = node["children"]
+    sign["time"] = sign["time"].replace("hh", "h")
+    return node
+
+
 def wide(theme, look):
     """Hours and minutes on one line."""
     top = 16 if look.report or look.seconds else 24  # In the middle of what is left.
     return [
         theme.text(f"{DATE} {look.day}", 6.2, 6, 5, clock=True),
-        theme.number(f"{look.hour}:mm", 5, top, 90, 28, clock=True, font="time"),
+        plain_hour(theme.number(f"{look.hour}:mm", 5, top, 90, 28, clock=True, font="time")),
         look.report and [theme.weather(look.kind, 11.5, 56, 11), theme.text(look.weather, 6.2, 20, 53, weight=700)],
         look.seconds and theme.number("ss", 80, 51.5, 15, 8.5, theme.accent, True, "time"),
     ]
@@ -125,7 +132,7 @@ def flaps(theme, look):
         parts.append(flap("ss", size + 1.4, 79, y, 17, small, theme.accent, True, "time"))
     if look.report:
         parts += [
-            flap(f"{look.report['now']}°", 6.4, 4, y + 11.2, 19, 8.6, theme.accent),
+            flap(f"{look.report['now']}°", 6.4, 4, y + 11.2, 19, 8.6),
             flap(name(look.report["code"]), 5.6, 24.2, y + 11.2, 33.2, 8.6),
             theme.weather(look.kind, 66, y + 14.8, 7.2),
         ]

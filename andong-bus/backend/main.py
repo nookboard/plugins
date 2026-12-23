@@ -21,7 +21,7 @@ STALE = 90  # Older arrivals would send people to buses that have left.
 
 def wide(value):
     """About how many times its size a text is wide. Korean letters are square."""
-    return sum(0.92 if char >= "가" else 0.3 if char in " :-.()" else 0.6 for char in value)
+    return sum(0.94 if char >= "가" else 0.32 if char in " :-.()·" else 0.64 for char in value)
 
 
 def shrink(value, width, largest):
@@ -30,26 +30,39 @@ def shrink(value, width, largest):
 
 def line(theme, bus, y):
     route, ink, quiet = theme.row_colors(bus.soon)
-    size, when = shrink(bus.route, 19.5, 7.6), shrink(bus.when, 24, 7.6)
+    size, when = shrink(bus.route, 18, 7.6), shrink(bus.when, 22, 7.6)
     middle = y + 5.8
+    # Where the bus is comes first. Where it ends only tells apart buses with the same number.
+    place = bus.at or bus.toward
+    note = bus.note or " · ".join(filter(None, (bus.left, bus.toward if bus.at else "")))
     return [
         theme.row(3.5, y, 93, 11.6, bus.soon, (27, 69)),
         theme.text(bus.route, size, 6.5, middle - size / 2, route, 700),
-        theme.text(bus.to, 5, 28.5, middle - (4.7 if bus.note else 2.5), ink, 500, w=40),
-        bus.note and theme.text(bus.note, 4, 28.5, middle + 0.9, quiet, 500),
-        theme.right(bus.when, when, 93.5, middle - when / 2, ink, 700),
+        theme.text(place, max(3.4, shrink(place, 40, 5)), 28.5, middle - (4.7 if note else 2.5), ink, 500, w=40),
+        note and theme.text(note, max(3.2, shrink(note, 40, 4)), 28.5, middle + 0.9, quiet, 500, w=40),
+        theme.right(bus.when, when, 93.5, middle - when / 2, *((quiet, 500) if bus.waiting else (ink, 700))),
     ]
 
 
 def tall_line(theme, bus, y):
-    """In two rows: the route and the time, and below them where the bus goes."""
+    """In two rows: the route and the time, and below them where the bus is."""
     route, ink, quiet = theme.row_colors(bus.soon)
+    size, when = shrink(bus.route, 40, 9.6), shrink(bus.when, 40, 9.6)
+    place, note = bus.at or bus.toward, bus.note or bus.left
+    start = 8 + wide(bus.route) * size + 2.5
+    room = 92 - wide(bus.when) * when - 2.5 - start
+    # Between the route and the time is where it ends, or how far away it is if a long stop needs the row below.
+    above = bus.toward if bus.at else ""
+    if wide(place) * 6 > 84 - wide(note) * 6 - 2.5 and wide(note) * 6 <= room:
+        above, note = note, ""
+    left = 84 - (wide(note) * 6 + 2.5 if note else 0)
     return [
         theme.row(4, y, 92, 21.5, bus.soon),
-        theme.text(bus.route, shrink(bus.route, 40, 9.6), 8, y + 2.4, route, 700),
-        theme.right(bus.when, shrink(bus.when, 40, 9.6), 92, y + 2.4, ink, 700),
-        theme.text(bus.to, 6.8, 8, y + 13, ink, 500, w=52 if bus.note else 84),
-        bus.note and theme.right(bus.note, 6, 92, y + 13.4, quiet, 500),
+        theme.text(bus.route, size, 8, y + 2.4, route, 700),
+        above and wide(above) * 6 <= room and theme.text(above, 6, start, y + 5, quiet, 500),
+        theme.right(bus.when, when, 92, y + 2.4, *((quiet, 500) if bus.waiting else (ink, 700))),
+        theme.text(place, max(6, shrink(place, left, 6.8)), 8, y + 13, ink, 500, w=left),
+        note and theme.right(note, 6, 92, y + 13.4, quiet, 500),
     ]
 
 

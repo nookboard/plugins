@@ -1,14 +1,16 @@
 """States from Home Assistant, in the themes of the clock."""
 
+import copy
 import json
 import sys
 import time
+from dataclasses import replace
 from datetime import datetime
 
 import hass
 import nookboard_themes
 from nookboard_plugin import Screen, begin
-from nookboard_scene import set_fonts
+from nookboard_scene import SIGNS, disc, ring, set_fonts, shapes, stroke
 
 ROWS = 4
 REFRESH = 10
@@ -19,11 +21,27 @@ STALE = 60  # A single missed answer is not worth a message.
 
 def wide(value):
     """About how many times its size a text is wide. Korean letters are square."""
-    return sum(0.92 if char >= "가" else 0.3 if char in " :-.()" else 0.64 for char in value)
+    return sum(0.94 if char >= "가" or char in "MW" else 0.32 if char in " :-.,()" else 0.68 for char in value)
 
 
 def shrink(value, width, largest):
     return min(largest, width / max(wide(value), 1))
+
+
+def urgent(theme):
+    """The same theme, with the color of its alarm where it would use its accent."""
+    other = copy.copy(theme)
+    other.accent = theme.alarm
+    if theme.on == theme.accent:  # Its rows are not filled, so the text itself has the color.
+        other.on = theme.alarm
+    return other
+
+
+def warning(x, y, size, color):
+    """An exclamation mark in a ring, with its middle here. In some themes the alarm has the color of the accent."""
+    thick = size * 0.11
+    return shapes(color, ring(x, y, size * 0.5, thick), stroke([(x, y - size * 0.23), (x, y + size * 0.04)], thick),
+                  disc(x, y + size * 0.23, size * 0.065))
 
 
 def sensor(theme, reading, tall):
@@ -32,45 +50,66 @@ def sensor(theme, reading, tall):
         width, title, top, high, below, size = 86, 8.4, 28, 34, 74, 9
     else:
         width, title, top, high, below, size = 90, 6.6, 19, 27, 53, 7.2
-    parts = [theme.text(reading.name, max(shrink(reading.name, width, title), title * 0.75), 5, 5, theme.quiet, w=width)]
+    degrees = reading.unit == "°"
+    if degrees or not reading.number or not reading.unit:  # Nothing is below, so the value gets that place too.
+        high += 12
+    left = title * 1.5 if reading.danger else 0
+    parts = [
+        theme.text(reading.name, max(shrink(reading.name, width - left, title), title * 0.72), 5 + left, 5, theme.quiet,
+                   w=width - left),
+        reading.danger and warning(5 + title / 2, 5 + title / 2, title, theme.alarm),
+    ]
+    if reading.missing:
+        parts.append(theme.text(reading.value, 12, 5, top + (high - 12) / 2, theme.quiet, 500, w=width))
+        return parts
+    color = theme.alarm if reading.danger else None
     if not reading.number:
         largest = shrink(reading.value, width, 24)
         # A long text is easier to read in several lines than in tiny letters.
         if largest >= 10:
-            parts.append(theme.text(reading.value, largest, 5, top + (high - largest) / 2, weight=700))
+            parts.append(theme.text(reading.value, largest, 5, top + (high - largest) / 2, color, 700))
         else:
-            parts.append(theme.text(reading.value, 10, 5, top, weight=700, w=width, wrap=True, line=1.2))
+            parts.append(theme.text(reading.value, 10, 5, top, color, 700, w=width, wrap=True, line=1.2))
         return parts
-    degrees = reading.unit == "°"
+    # The dots of core 0.10 have no comma.
+    value = reading.value if "," in SIGNS else reading.value.replace(",", "")
     # Dots have the sign for degrees outside of their place.
-    parts.append(theme.number(reading.value + "°" * degrees, 5, top, width - 8 * degrees, high))
-    if not degrees:
+    parts.append(theme.number(value + "°" * degrees, 5, top, width - 8 * degrees, high))
+    if reading.unit and not degrees:
         parts.append(theme.text(reading.unit, size, 5, below, theme.quiet, w=width))
     if reading.unit == "%":
         parts[-1] = theme.text("%", size, 5, below, theme.quiet)
-        parts.append(theme.meter(min(1, max(0, float(reading.value) / 100)), 16, below, width - 11))
+        parts.append(theme.meter(min(1, max(0, float(reading.value.replace(",", "")) / 100)), 16, below, width - 11))
     return parts
 
 
 def line(theme, reading, y):
-    route, ink, _ = theme.row_colors(reading.on)
-    size = max(shrink(reading.text, 38, 7), 4.6)
-    middle = y + 6.8
+    theme = urgent(theme) if reading.danger else theme
+    route, ink, quiet = theme.row_colors(reading.on)
+    size = max(shrink(reading.text, 38, 5.6 if reading.missing else 7), 4)
+    middle, left = y + 6.8, 8 if reading.danger else 0
+    named = max(shrink(reading.name, 46 - left, 5.6), 4.4)
     return [
         theme.row(3.5, y, 93, 13.6, reading.on, (54,)),
-        theme.text(reading.name, 5.6, 6.5, middle - 2.8, ink, 500, w=46),
-        theme.text(reading.text, size, 55.5, middle - size / 2, route, 700, w=38, align="right"),
+        reading.danger and warning(9.3, middle, 5.6, ink),
+        theme.text(reading.name, named, 6.5 + left, middle - named / 2, ink, 500, w=46 - left),
+        theme.text(reading.text, size, 55.5, middle - size / 2, *((quiet, 500) if reading.missing else (route, 700)),
+                   w=38, align="right"),
     ]
 
 
 def tall_line(theme, reading, y):
     """In two rows: the name, and below it the value."""
-    route, ink, _ = theme.row_colors(reading.on)
-    size = max(shrink(reading.text, 84, 9.6), 6.2)
+    theme = urgent(theme) if reading.danger else theme
+    route, ink, quiet = theme.row_colors(reading.on)
+    size = max(shrink(reading.text, 84, 7.4 if reading.missing else 9.6), 6.2)
+    left = 10 if reading.danger else 0
     return [
         theme.row(4, y, 92, 24.4, reading.on),
-        theme.text(reading.name, 6.8, 8, y + 3, ink, 500, w=84),
-        theme.text(reading.text, size, 8, y + 17 - size / 2, route, 700, w=84, align="right"),
+        reading.danger and warning(11.4, y + 6.6, 6.8, ink),
+        theme.text(reading.name, 6.8, 8 + left, y + 3, ink, 500, w=84 - left),
+        theme.text(reading.text, size, 8, y + 17 - size / 2, *((quiet, 500) if reading.missing else (route, 700)),
+                   w=84, align="right"),
     ]
 
 
@@ -107,8 +146,8 @@ def show(widget, states, now):
     readings = []
     for entity, own in chosen(widget):
         state = states[entity]
-        found = hass.read(state, now) if state else hass.Reading(entity, "찾을 수 없음")
-        readings.append(hass.Reading(own, found.value, found.unit, found.number, found.on) if own else found)
+        found = hass.read(state, now) if state else hass.Reading(entity, "찾을 수 없음", missing=True)
+        readings.append(replace(found, name=own) if own else found)
     content = "위젯 설정에서 엔티티를 고르세요"
     if readings:
         content = readings[0] if widget["widget"] == "sensor" else readings

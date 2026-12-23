@@ -26,6 +26,8 @@ BINARY = {
     "running": ("작동 중", "멈춤"), "heat": ("뜨거움", "정상"), "cold": ("차가움", "정상"), "light": ("밝음", "어두움"),
     "update": ("업데이트 있음", "최신"), "power": ("전원 있음", "전원 없음"),
 }
+# Binary sensors that warn of harm to people or the home when they are on.
+DANGERS = {"smoke", "gas", "carbon_monoxide", "moisture", "safety"}
 WORDS = {
     "unavailable": "연결 안 됨", "unknown": "알 수 없음",
     "open": "열림", "closed": "닫힘", "opening": "여는 중", "closing": "닫는 중",
@@ -61,6 +63,8 @@ class Reading:
     unit: str = ""
     number: bool = False
     on: bool = False  # Something is switched on, open or detected.
+    danger: bool = False  # It needs somebody to act now.
+    missing: bool = False  # The value only says why there is none.
 
     @property
     def text(self):
@@ -150,7 +154,7 @@ def name(state):
 
 def short(number):
     """As many digits as can be read from afar."""
-    text = f"{number:.0f}" if abs(number) >= 100 else f"{number:.1f}".removesuffix(".0")
+    text = f"{number:,.0f}" if abs(number) >= 100 else f"{number:.1f}".removesuffix(".0")
     return "0" if text in ("-0", "-0.0") else text
 
 
@@ -175,12 +179,13 @@ def read(state, now):
     kind, unit = more.get("device_class"), str(more.get("unit_of_measurement") or "")
     title = name(state)
     if value in ("unavailable", "unknown"):
-        return Reading(title, WORDS[value])
+        return Reading(title, WORDS[value], missing=True)
     if domain == "climate" and isinstance(more.get("current_temperature"), int | float):
         return Reading(title, short(more["current_temperature"]), "°", True, value != "off")
     if value in ("on", "off"):
         words = BINARY.get(kind, ON_OFF) if domain == "binary_sensor" else ON_OFF
-        return Reading(title, words[value == "off"], on=value == "on")
+        danger = domain == "binary_sensor" and kind in DANGERS and value == "on"
+        return Reading(title, words[value == "off"], on=value == "on", danger=danger)
     if domain == "sensor" and kind == "timestamp":
         return Reading(title, as_time(value, now))
     number = as_number(value)
@@ -188,5 +193,6 @@ def read(state, now):
     if number is not None and (unit or "state_class" in more or domain in ("number", "input_number", "counter")):
         return Reading(title, short(number), "°" if unit in ("°C", "°F") else unit, True)
     if domain in SPOKEN:
-        return Reading(title, WORDS.get(value, value), on=value in ("open", "unlocked", "playing", "triggered"))
+        return Reading(title, WORDS.get(value, value), on=value in ("open", "unlocked", "playing", "triggered"),
+                       danger=domain == "alarm_control_panel" and value == "triggered")
     return Reading(title, value, unit)

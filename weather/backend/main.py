@@ -9,6 +9,7 @@ import forecast
 import nookboard_themes
 from nookboard_plugin import Screen, begin
 from nookboard_scene import center, credit, kind, name, set_fonts
+from nookboard_themes.base import digits_wide
 from nookboard_weather import place
 
 REFRESH = 15 * 60
@@ -37,7 +38,7 @@ def today(theme, report, hour, tall):
     if tall:
         top, first, step, wide, high, size, name_size = 74, 11.5, 19.25, 18, 23, 7.8, 6.6
         parts = [
-            theme.number(value, 7, 6, 50, 26), theme.weather(now.kind, 80, 20, 28), theme.text(now.state, 8, 7, 43, weight=700),
+            theme.number(value, 7, 6, 48, 26), theme.weather(now.kind, 82, 20, 28), theme.text(now.state, 8, 7, 43, weight=700),
             theme.text(now.range, 7.4, 7, 56, theme.quiet, 500),
         ]
     else:
@@ -46,6 +47,8 @@ def today(theme, report, hour, tall):
             theme.number(value, 5, 4, 42, 25.2), theme.weather(now.kind, 78.5, 17.85, 33),
             theme.text(now.state, 5.4, 5, 32.5, weight=700), theme.text(now.range, 5, 5, 39, theme.quiet, 500),
         ]
+    # Two digits below zero would touch the edges of a tile.
+    size = min(size, 13.6 / max(digits_wide(f"{one['degrees']}°") for one in now.hours))
     for i, one in enumerate(now.hours):
         x, first_one = first + i * step, i == 0
         parts += [

@@ -98,3 +98,77 @@ def test_colors_can_be_told_apart(name):
         assert contrast(theme.accent, ground) >= 3 and contrast(theme.alarm, ground) >= 3, ground
     if name != "plain":  # Which has no filled shapes behind text.
         assert contrast(theme.on, theme.accent) >= 4.5
+
+
+# What makes a view easy to read from across the room
+
+def color_of(view, tall, text):
+    return next(mark["color"] for mark in texts(view, tall) if mark["text"] == text)
+
+
+def test_a_number_is_much_larger_than_its_name(drawings):
+    """On a flower or on flaps too, where there is less room for it."""
+    theme, views = drawings
+    if theme in ("airport", "pixel"):
+        return  # Every digit is a text of its own, or made of dots.
+    for tall in ("", "-tall"):
+        for id, value in (("sensor.t", "23.5°"), ("sensor.cold", "-12.5°"), ("sensor.w", "12,346"),
+                          ("sensor.kwh", "1,234,568")):
+            sizes = {mark["text"]: mark["size"] for mark in texts(views[f"home-{id}{tall}"], bool(tall))}
+            name = next(iter(sizes.values()))
+            assert sizes[value] >= 1.75 * name, (id + tall, sizes)
+
+
+@pytest.mark.parametrize("name", ("plain", "window"))
+def test_no_scale_looks_like_a_slider(name):
+    """A knob would invite a touch. A tip in the accent is fine if it is small, and never thicker than the bar."""
+    theme = nookboard_themes.get(name)
+    for scale in (theme.meter(0.5, 5, 5, 60), theme.span(0.2, 0.8, 50, 5, 40, True), theme.span(0.2, 0.8, 50, 5, 40)):
+        behind = gallery.drawn(theme.page())
+        paths = [mark for mark in gallery.drawn(theme.page(scale)) if mark["kind"] == "path" and mark not in behind]
+        track, bar, *tips = [mark["width"] / 24 * mark["at"][2] for mark in paths]
+        assert track <= bar and all(tip <= bar and tip < 2 for tip in tips), (track, bar, tips)
+
+
+def test_every_theme_puts_a_text_at_the_same_height():
+    for tall in (False, True):
+        heights = set()
+        for name in THEMES:
+            theme = nookboard_themes.get(name)
+            view = theme.page(theme.text("a", 8, 5, 50, font="body"), tall=tall)
+            [mark] = [mark for mark in gallery.drawn(view, 400 / 3) if mark["kind"] == "text"]
+            heights.add(round(mark["at"][1], 1))
+        assert len(heights) == 1, heights
+
+
+def test_airport_is_yellow_only_for_what_matters_now():
+    theme = nookboard_themes.get("airport")
+    assert theme.accent not in theme.row_colors(False)
+    assert theme.row_colors(True)[0] == theme.accent
+    marks = gallery.drawn(theme.page(theme.number("-12.5°", 5, 5, 90, 30, font="body")))
+    assert {mark["color"] for mark in marks if mark["kind"] == "text"} == {theme.ink}
+
+
+def test_pixel_is_red_only_for_a_problem():
+    theme = nookboard_themes.get("pixel")
+    for color in (theme.ink, theme.alarm):
+        [mark] = [mark for mark in gallery.drawn(theme.page(theme.number("51°", 5, 5, 40, 26, color)))
+                  if mark["kind"] == "path"]
+        assert mark["color"] == color
+
+
+def test_holidays_have_the_color_of_sundays(drawings):
+    theme, views = drawings
+    sunday = nookboard_themes.get(theme).sunday
+    for name in ("calendar", "calendar-tall"):
+        tall = name.endswith("-tall")
+        assert color_of(views[name], tall, "25") == color_of(views[name], tall, "20") == sunday
+        assert color_of(views[name], tall, "24") != sunday
+
+
+def test_the_stop_a_bus_is_at_can_be_read(drawings):
+    """It is what people look for, so it gets the room before where the bus ends."""
+    for name in ("andong-bus", "andong-bus-tall"):
+        for mark in texts(drawings[1][name], name.endswith("-tall")):
+            if mark["text"] in ("교보생명", "안동시농산물도매시장건너"):
+                assert mark["size"] * 0.94 * len(mark["text"]) <= mark["at"][2] + 0.1, (name, mark)

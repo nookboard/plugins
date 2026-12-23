@@ -19,10 +19,21 @@ LATE = 10  # A departure this many minutes ago is a late bus, not one of tomorro
 class Bus:
     route: str
     to: str
-    when: str  # "곧 도착", "7분" or, if it has not departed yet, "8:25".
+    when: str  # "곧 도착", "7분" or, if it has not departed yet, "8:25" or "내일 8:25".
     note: str  # What a time of departure refers to.
     soon: bool
     order: tuple[int, int]  # Buses on their way come first, then those that have yet to depart.
+    at: str = ""  # The stop where a bus on its way was last seen.
+    left: str = ""  # How far that is from here, such as "5정거장 전".
+
+    @property
+    def waiting(self):
+        """Whether it has yet to depart, so that nobody knows when it gets here."""
+        return self.order[0] == 2
+
+    @property
+    def toward(self):
+        return f"{self.to}행"
 
 
 @dataclass(frozen=True)
@@ -57,11 +68,17 @@ def read_bus(row, now):
         when, soon, order = f"{minutes}분", minutes <= SOON, (0, minutes)
     elif found := re.search(r"(\d+)시\s*(\d+)분\s*출발", text):
         hour, minute = int(found[1]), int(found[2])
-        wait = (hour * 60 + minute - now.hour * 60 - now.minute + LATE) % DAY
+        wait = hour * 60 + minute - now.hour * 60 - now.minute + LATE
+        tomorrow = "다음날" in text
         # The time is that of the first stop, also when this stop is a later one.
-        when, order = f"{hour}:{minute:02}", (2, wait)
+        when, order = f"{'내일 ' * tomorrow}{hour}:{minute:02}", (2, wait + DAY if tomorrow else wait % DAY)
         note = "출발" if row["stationOrd"] == 1 else "기점 출발"
-    return Bus(row["routeName"], row["via"].split("->")[-1].strip(), when, note, soon, order)
+    at = left = ""
+    if order[0] == 0:
+        at = (row.get("lastStopName") or "").strip()
+        if found := re.match(r"(\d+)\s*구간", row.get("rstop") or ""):
+            left = f"{found[1]}정거장 전"
+    return Bus(row["routeName"], row["via"].split("->")[-1].strip(), when, note, soon, order, at, left)
 
 
 def read_buses(rows, routes, now):

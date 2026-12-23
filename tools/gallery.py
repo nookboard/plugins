@@ -52,10 +52,12 @@ FROST = REPORT | {
     "days": [day | {"high": -10, "low": -21, "rain": 100, "code": 95} for day in REPORT["days"]],
 }
 BUSES = [
-    {"routeName": "순환1-1", "via": "교보생명 -> 하회마을", "stationOrd": 5, "provideType": "곧 도착"},
-    {"routeName": "급행2", "via": "봉정사 -> 안동시농산물도매시장앞", "stationOrd": 5, "provideType": "약 12분후 도착"},
+    {"routeName": "순환1-1", "via": "교보생명 -> 하회마을", "stationOrd": 5, "provideType": "곧 도착",
+     "lastStopName": "교보생명", "rstop": "1구간전"},
+    {"routeName": "급행2", "via": "봉정사 -> 안동시농산물도매시장앞", "stationOrd": 5, "provideType": "약 12분후 도착",
+     "lastStopName": "안동시농산물도매시장건너", "rstop": "12구간전"},
     {"routeName": "110", "via": "교보생명 -> 하회마을", "stationOrd": 5, "provideType": "21시 25분 출발 예정"},
-    {"routeName": "210", "via": "교보생명 -> 하회마을", "stationOrd": 1, "provideType": "22시 05분 출발 예정"},
+    {"routeName": "210", "via": "교보생명 -> 하회마을", "stationOrd": 1, "provideType": "다음날 7시 40분 출발 예정"},
 ]
 HOME = {
     "sensor.t": ("23.46", {"friendly_name": "거실 온도", "unit_of_measurement": "°C"}),
@@ -63,8 +65,10 @@ HOME = {
     "sensor.h": ("48.2", {"friendly_name": "거실 습도", "unit_of_measurement": "%"}),
     "sensor.w": ("12345.6", {"friendly_name": "전력", "unit_of_measurement": "W"}),
     "binary_sensor.d": ("on", {"friendly_name": "현관문", "device_class": "door"}),
+    "sensor.kwh": ("1234567.8", {"friendly_name": "누적 발전량", "unit_of_measurement": "kWh"}),
     "sensor.text": ("오늘은 재활용 쓰레기를 버리는 날입니다", {"friendly_name": "알림"}),
     "sensor.gone": ("unavailable", {"friendly_name": "안방 공기청정기"}),
+    "binary_sensor.s": ("on", {"friendly_name": "주방 연기", "device_class": "smoke"}),
 }
 
 
@@ -106,7 +110,10 @@ def samples(theme):
         for id, reading in readings.items():
             views[f"home-{id}{end}"] = home.draw(settings, reading, NOW.hour, tall)
         views[f"home-list{end}"] = home.draw(settings, list(readings.values())[:4], NOW.hour, tall)
-        views[f"home-list-long{end}"] = home.draw(settings, list(readings.values())[3:], NOW.hour, tall)
+        views[f"home-list-long{end}"] = home.draw(settings, [readings[id] for id in ("sensor.kwh", "binary_sensor.d", "sensor.text", "sensor.gone")], NOW.hour, tall)
+        views[f"home-list-danger{end}"] = home.draw(
+            settings, [readings[id] for id in ("binary_sensor.s", "binary_sensor.d", "sensor.gone", "sensor.h")],
+            NOW.hour, tall)
         # From Seoul, wherever this runs: the days and differences depend on it.
         here = NOW.replace(tzinfo=ZoneInfo("Asia/Seoul"))
         views[f"world{end}"] = world.draw(towns, here, tall)

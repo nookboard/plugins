@@ -1,6 +1,8 @@
 """This month as a calendar, in the same themes as the clock."""
 
+import json
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import nookboard_themes
@@ -8,12 +10,17 @@ from nookboard_plugin import Screen, begin
 from nookboard_scene import WEEKDAYS, month, set_fonts
 
 SUNDAY = 6
+HOLIDAYS = json.loads((Path(__file__).parents[1] / "holidays.json").read_text())  # See tools/korean_holidays.py.
 
 
 def grid(theme, today, first, left, step, top, bottom, size):
     """The days, with the middle of the first column at left."""
+    holidays = HOLIDAYS.get(str(today.year), ())
+
     def cell(x, y, height, number):
-        return theme.day(x, y, step, height, number - today.day)
+        background, color = theme.day(x, y, step, height, number - today.day)
+        off = f"{today.month}-{number}" in holidays or today.replace(day=number).weekday() == SUNDAY
+        return background, theme.sunday if off and number != today.day else color
 
     return month(today, first, left, step, top, bottom, size, theme.ink, theme.quiet, theme.sunday, theme.saturday,
                  theme.on, min(900, 700 + theme.heavier), cell=cell)

@@ -36,7 +36,7 @@ class Look:
 def line(theme, look, form, y):
     route, ink, quiet = theme.row_colors(False)
     size = 9 if form == "HH:mm" else 7
-    name = max(4.5, min(5.8, 35 / (0.92 * len(look.name))))  # The longest Korean names just fit.
+    name = max(4.5, min(5.8, 33.5 / (0.94 * len(look.name))))  # The longest Korean names just fit.
     return [
         theme.row(3.5, y, 93, 13.6, False, (55,)),
         theme.weather(look.kind, 11.5, y + 6.8, 9),

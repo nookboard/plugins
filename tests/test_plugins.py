@@ -170,8 +170,8 @@ NOON = datetime(2026, 12, 23, 12, 0)
 BUS = {"theme": "plain", "font": "body", "stop": "540413", "routes": "", "name": ""}
 
 
-def bus_row(route, text, order=5, via="교보생명 -> 하회마을"):
-    return {"routeName": route, "via": via, "stationOrd": order, "provideType": text}
+def bus_row(route, text, order=5, via="교보생명 -> 하회마을", at=None, left=None):
+    return {"routeName": route, "via": via, "stationOrd": order, "provideType": text, "lastStopName": at, "rstop": left}
 
 
 def test_buses_are_sorted_by_when_they_come(load):
@@ -187,6 +187,21 @@ def test_buses_are_sorted_by_when_they_come(load):
         ("8", "11:55", "기점 출발", False), ("3", "12:30", "출발", False), ("2", "6:10", "기점 출발", False),
     ]
     assert buses[0].to == "하회마을"
+
+
+def test_a_bus_on_its_way_shows_where_it_is(load):
+    bus = load("andong-bus")
+    rows = [bus_row("210", "약 4분후 도착", at="학산아파트", left="5구간전"), bus_row("110", "13시 5분 출발 예정", left="기점")]
+    for tall in (False, True):
+        view = check(bus.draw(BUS, "안동역", bus.arrivals.read_buses(rows, set(), NOON), NOON, tall))
+        # The other bus is nowhere yet, so its row must not look as if it were at its last stop.
+        assert "학산아파트" in view and "5정거장 전" in view and '"하회마을"' not in view and "하회마을행" in view
+
+
+def test_a_bus_of_tomorrow_says_so_and_comes_last(load):
+    arrivals = load("andong-bus", "arrivals")
+    rows = [bus_row("1", "다음날 12시 30분 출발 예정"), bus_row("2", "21시 05분 출발 예정")]
+    assert [bus.when for bus in arrivals.read_buses(rows, set(), NOON)] == ["21:05", "내일 12:30"]
 
 
 def test_only_chosen_routes_are_shown(load):
@@ -231,3 +246,25 @@ def test_stops_to_choose_from(load, monkeypatch):
     rows = [{"stopId": i, "serviceId": str(i), "stopName": name} for i, name in enumerate("가나나다")]
     found = importlib.import_module("andong_stops").choices(bus.arrivals.read_stops(rows), [rows[:3], rows[:2]])
     assert [(one["const"], one["description"]) for one in found] == [("0", "다음 나 · 0"), ("1", "종점 · 1"), ("2", "종점 · 2")]
+
+
+def test_the_table_of_holidays():
+    table = json.loads((ROOT / "calendar" / "holidays.json").read_text())
+    assert list(table) == [str(year) for year in range(2026, 2037)]
+    # Of the lunar calendar, a substitute, and one of the sun.
+    assert {"9-25", "10-5", "12-25"} <= set(table["2026"]) and "12-24" not in table["2026"]
+    for year, days in table.items():
+        for day in days:
+            datetime.strptime(f"{year}-{day}", "%Y-%m-%d")
+
+
+def test_a_year_without_holidays_still_has_a_calendar(load):
+    calendar = load("calendar")
+    check(calendar.draw({"theme": "plain", "titleFont": "body", "gridFont": "body", "weekStart": "sunday"}, datetime(2050, 12, 25)))
+
+
+@pytest.mark.parametrize("hour, shown", [(8, "h:mm"), (12, "h:mm")])
+def test_the_clock_on_one_line_has_no_zero_in_front(load, hour, shown):
+    clock = load("clock")
+    settings = {"theme": "plain", "timeFont": "body", "dateFont": "body", "hour12": True, "seconds": False, "weather": False}
+    assert f'"time": "{shown}"' in check(clock.draw(settings, "", None, datetime(2026, 12, 22, hour, 48)))

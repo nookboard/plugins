@@ -143,7 +143,7 @@ def test_wrong_addresses(load, url):  # noqa: F811
     ("sensor.a", "23.46", {"unit_of_measurement": "°C"}, "23.5°", False),
     ("sensor.a", "21.0", {"unit_of_measurement": "°C"}, "21°", False),
     ("sensor.a", "-0.04", {"unit_of_measurement": "°C"}, "0°", False),
-    ("sensor.a", "1234.56", {"unit_of_measurement": "W"}, "1235 W", False),
+    ("sensor.a", "1234.56", {"unit_of_measurement": "W"}, "1,235 W", False),
     ("sensor.a", "48", {"unit_of_measurement": "%"}, "48%", False),
     ("sensor.a", "nan", {"unit_of_measurement": "W"}, "nan W", False),
     ("sensor.version", "2026.12", {}, "2026.12", False),
@@ -171,7 +171,30 @@ def test_states_in_words(load, entity, state, more, text, on):  # noqa: F811
 @pytest.mark.parametrize("theme", THEMES)
 def test_large_numbers_in_every_theme(load, theme):  # noqa: F811
     home = load("home-assistant")
-    for value in ("0", "-12.5", "123456789", "99.9"):
+    for value in ("0", "-12.5", "123,456,789", "99.9"):
         for unit in ("°", "%", "kWh"):
             for tall in (False, True):
                 check(home.draw(LOOK | {"theme": theme}, home.hass.Reading("이름", value, unit, True), 12, tall))
+
+
+@pytest.mark.parametrize("entity, state, kind, danger, missing", [
+    ("binary_sensor.a", "on", "smoke", True, False), ("binary_sensor.a", "off", "smoke", False, False),
+    ("binary_sensor.a", "on", "door", False, False), ("alarm_control_panel.a", "triggered", None, True, False),
+    ("binary_sensor.a", "unavailable", "smoke", False, True), ("sensor.a", "unknown", None, False, True),
+])
+def test_what_needs_attention(load, entity, state, kind, danger, missing):  # noqa: F811
+    reading = load("home-assistant", "hass").read(
+        {"entity_id": entity, "state": state, "attributes": {"device_class": kind}}, NOW)
+    assert (reading.danger, reading.missing) == (danger, missing)
+
+
+@pytest.mark.parametrize("theme", THEMES)
+def test_danger_looks_unlike_a_state_that_is_on(load, theme):  # noqa: F811
+    home = load("home-assistant")
+    usual, danger = (home.hass.Reading("이름", "감지됨", on=True, danger=danger) for danger in (False, True))
+    for tall in (False, True):
+        for wrap in (lambda one: one, lambda one: [one]):
+            usual_view, danger_view = (
+                check(home.draw(LOOK | {"theme": theme}, wrap(one), 12, tall)) for one in (usual, danger))
+            # Also where the alarm and the accent are the same red.
+            assert usual_view != danger_view
