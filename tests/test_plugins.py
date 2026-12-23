@@ -3,17 +3,19 @@
 import importlib
 import json
 import sys
-from datetime import date, datetime
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 from nookboard.backends import SDK
-from nookboard.plugins import Manifest
+from nookboard.plugins import read_manifest
 from nookboard.views import check_view
 
 ROOT = Path(__file__).parent.parent
 PLUGINS = ("clock", "calendar", "pi-status", "weather", "andong-bus")
-THEMES = ("plain", "poster", "petal", "wave", "pixel", "airport", "window")
+sys.path.insert(0, str(SDK))
+from nookboard_themes import THEMES  # noqa: E402
+
 GB = 2**30
 STATE = {
     "temperature": 51.2, "cpu": 0.21, "memory": {"used": 2.4 * GB, "total": 3.7 * GB},
@@ -43,16 +45,16 @@ def check(view):
 
 @pytest.mark.parametrize("plugin", PLUGINS)
 def test_manifest(plugin):
-    manifest = Manifest.model_validate_json((ROOT / plugin / "manifest.json").read_text())
-    assert manifest.api == 1 and manifest.id == plugin
+    manifest = read_manifest((ROOT / plugin / "manifest.json").read_bytes())
+    # Older cores have no themes, and would install a plugin that cannot run.
+    assert manifest.api == 1 and manifest.id == plugin and manifest.core
 
 
 @pytest.mark.parametrize("plugin", PLUGINS)
-def test_themes_match_the_settings(load, plugin):
-    assert tuple(load(plugin).THEMES) == THEMES
+def test_the_core_lists_the_themes(plugin):
     for widget in json.loads((ROOT / plugin / "manifest.json").read_text())["widgets"]:
         theme = widget["settings"]["properties"]["theme"]
-        assert tuple(choice["const"] for choice in theme["oneOf"]) == THEMES and theme["default"] == "plain"
+        assert theme["format"] == "theme" and theme["default"] == "plain" and "oneOf" not in theme
 
 
 @pytest.mark.parametrize("theme", THEMES)
@@ -82,10 +84,11 @@ def test_clock_at_every_hour_and_in_every_weather(load, theme):
 
 
 def test_every_weather_code_has_a_valid_icon(load):
-    clock = load("clock")
+    load("clock")
+    icon = sys.modules["nookboard_weather"].icon
     for code in range(100):
         for day in (True, False):
-            check({"type": "icon", "size": 9, "paths": clock.icon(code, day)})
+            check({"type": "icon", "size": 9, "paths": icon(code, day)})
 
 
 def test_custom_place_needs_both_coordinates(load):
@@ -109,7 +112,7 @@ def test_calendar(load, theme):
     calendar = load("calendar")
     settings = {"theme": theme, "titleFont": "body", "gridFont": "body"}
     # Months with four, five and six weeks.
-    for today in (date(2026, 2, 1), date(2026, 12, 22), date(2026, 8, 31)):
+    for today in (datetime(2026, 2, 1), datetime(2026, 12, 22), datetime(2026, 8, 31)):
         for start in ("sunday", "monday"):
             view = check(calendar.draw(settings | {"weekStart": start}, today))
             assert f"{today.month}월" in view and f'"{today.day}' in view
@@ -158,7 +161,7 @@ def test_weather(load, theme):
     for numbers in ((5, 6.3, -2.9, 0), (-15, -8, -21, 100, 73), (0, 0, 0, 30, 45), (38, 39, 30, 90, 95)):
         report = weather.forecast.read(weather_report(*numbers))
         today = check(weather.draw("today", settings, report))
-        assert "Open-Meteo" in today and ("강수 " in today or not numbers[3])
+        assert "Open-Meteo" in today and ("강수 " in today) == (numbers[3] >= 30)
         week = check(weather.draw("week", settings, report))
         assert "Open-Meteo" in week and "100%" in week
 

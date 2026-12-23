@@ -2,7 +2,8 @@
   "api": 1,
   "id": "andong-bus",
   "name": "안동 버스",
-  "version": "1.1.0",
+  "version": "1.2.0",
+  "core": "0.8.0",
   "description": "안동 시내버스 정류장의 도착 예정 버스를 시계와 같은 테마로 보여 줍니다. 데이터: 안동시 버스정보시스템 (비공식)",
   "backend": { "runtime": "python", "entry": "main.py" },
   "permissions": { "network": true },
@@ -37,18 +38,8 @@
             "maxLength": 20
           },
           "theme": {
-            "title": "테마",
-            "description": "글꼴이 Pretendard (기본)이면 테마에 어울리는 글꼴을 씁니다",
-            "default": "plain",
-            "oneOf": [
-              { "const": "plain", "title": "여백" },
-              { "const": "poster", "title": "포스터" },
-              { "const": "petal", "title": "꽃잎" },
-              { "const": "wave", "title": "물결" },
-              { "const": "pixel", "title": "픽셀" },
-              { "const": "airport", "title": "공항" },
-              { "const": "window", "title": "창밖" }
-            ]
+            "type": "string", "format": "theme", "title": "테마", "default": "plain",
+            "description": "글꼴이 Pretendard (기본)이면 테마에 어울리는 글꼴을 씁니다"
           },
           "font": {
             "type": "string",

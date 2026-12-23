@@ -6,13 +6,12 @@ import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+import nookboard_themes
 import weather
 from nookboard_plugin import Screen, begin
 from nookboard_scene import (
-    BOARD, DIM, RED, YELLOW, around, center, cookie, credit, disc, dot_number, dot_picture, flap, hills, kind, name,
-    page, panel, picture, ribbons, right, set_fonts, shapes, sky, stroke, words,
+    around, cookie, credit, disc, flap, kind, name, set_fonts, shapes, stroke,
 )
-from nookboard_weather import icon
 
 REFRESH = 15 * 60  # After a failure, it is tried again every minute.
 STALE = 2 * 60 * 60
@@ -26,165 +25,114 @@ class Look:
         self.now, self.seconds, self.half = now, settings["seconds"], settings["hour12"]
         self.report = report if isinstance(report, dict) else None
         self.hour = "hh" if self.half else "HH"
-        self.time = f"{self.hour}:mm"
         self.day = "dddd A" if self.half else "dddd"
-        self.date = f"{DATE} {self.day}"
 
     @property
     def weather(self):
         return f"{self.report['now']}° {name(self.report['code'])}"
 
-    def picture(self, *place, **colors):
-        return picture(kind(self.report["code"], self.report["day"]), *place, **colors)
+    @property
+    def kind(self):
+        return kind(self.report["code"], self.report["day"]) if self.report else None
 
 
-def digits(form, size, x, y, color, weight=600, spacing=-0.045, place=words):
-    return place(form, size, x, y, color, weight, "time", True, spacing)
+# For every theme
+
+def wide(theme, look):
+    """Hours and minutes on one line."""
+    top = 16 if look.report or look.seconds else 24  # In the middle of what is left.
+    return [
+        theme.text(f"{DATE} {look.day}", 6.2, 6, 5, clock=True),
+        theme.number(f"{look.hour}:mm", 5, top, 90, 28, clock=True, font="time"),
+        look.report and [theme.weather(look.kind, 11.5, 56, 11), theme.text(look.weather, 6.2, 20, 53, weight=700)],
+        look.seconds and theme.number("ss", 80, 51.5, 15, 8.5, theme.accent, True, "time"),
+    ]
 
 
-def date(form, size, x, y, color, weight=600, place=words):
-    return place(form, size, x, y, color, weight, clock=True)
-
-
-def plain(look):
-    y = 4 if look.report else 7
-    parts = [digits(look.time, 36, 50, y, "#f2f4f5", 500, place=center),
-             date(look.date, 6.2, 6, y + 41 if look.report else 53, "#f2f4f5", 500)]
-    if look.seconds:
-        parts.append(digits("ss", 12, 94, 44 if look.report else 50, "#ffb454", place=right))
-    if look.report:
-        paths = icon(look.report["code"], look.report["day"])
-        sign = {"type": "icon", "size": 9, "paths": paths, "color": "#f2f4f5", "accent": "#ffb454"}
-        parts += [{"type": "column", "at": [0, 0], "pad": [6, 53], "children": [sign]}]
-        parts += [words(look.weather, 6.2, 17, 54.6, "#ffb454"), credit("#a3adb5")]
-    return page("#101418", parts)
-
-
-def poster(look):
+def stacked(theme, look):
+    """The hours above the minutes."""
     parts = [
-        digits(look.hour, 51, 2, -5, "#ff5a36", 900, -0.07), digits("mm", 51, 35, 20.5, "#ffb3c7e0", 900, -0.07),
-        date(DATE, 6, 96, 5.5, "#fff", 700, right), date(look.day, 6, 96, 13, "#fff", 700, right),
+        theme.number(look.hour, 5, 4, 45, 28.7, clock=True, font="time"),
+        theme.number("mm", 5, 35, 45, 28.7, clock=True, font="time"),
+        theme.right(DATE, 6.2, 95, 5, clock=True), theme.right(look.day, 6.2, 95, 13, theme.accent, clock=True),
+        look.report and theme.right(look.weather, 6.2, 95, 53),
     ]
     if look.seconds:
-        parts.append(digits("ss", *((10.5, 4.5, 39.8) if look.report else (20, 4.5, 44)), "#fff", 800))
-    if look.report:
-        size = 5.6 if look.seconds else 8
-        parts += [
-            words(f"{look.report['now']}°", size, 4.5, 55.2 - size, weight=800),
-            words(name(look.report["code"]), 5, 5, 56.8, "#c9c9ce", 700), credit("#c9c9ce", 5),
-        ]
-    return page("#0a0a0c", parts)
+        parts.append(theme.number("ss", 65, 25 if look.report else 42.5, 30, 19.1, theme.accent, True, "time"))
+    elif look.report:
+        parts.append(theme.weather(look.kind, 81.15, 35.875, 27.5))
+    return parts
 
 
-def petal(look):
-    x, y, ink, paper = 32, 33.3, "#4a2a9c", "#cdbdff"
+def tall(theme, look):
+    """For half of a screen."""
+    return [
+        theme.number(look.hour, 7, 6, 56, 32, clock=True, font="time"),
+        theme.number("mm", 7, 43, 56, 32, clock=True, font="time"),
+        look.seconds and theme.number("ss", 73, 60, 20, 15, theme.accent, True, "time"),
+        look.report and theme.weather(look.kind, 82, 21, 22),
+        theme.text(DATE, 8.6, 7, 81, clock=True), theme.right(look.day, 8.6, 93, 81, theme.accent, clock=True),
+        look.report and theme.text(look.weather, 8.6, 7, 93),
+    ]
+
+
+# Clocks that only one theme has. They fill a whole screen.
+
+def analog(theme, look):
+    """The petals of the dial are the hours."""
+    x, y, dark = 32, 33.3, theme.bg
     minute = look.now.minute / 60 * math.tau
     hour = (look.now.hour % 12 + look.now.minute / 60) / 12 * math.tau
     marks = [disc(*around(x, y, 23, i * math.tau / 12), 0.8 if i % 3 else 1.5) for i in range(12)]
-    parts = [
-        shapes("#cdbdff", *cookie(x, y, 29, 12)), shapes(ink, *marks),
-        shapes(ink, stroke([(x, y), around(x, y, 12.5, hour)], 5.4)),
-        shapes("#d9421f", stroke([(x, y), around(x, y, 18.5, minute)], 3.4)), shapes(paper, disc(x, y, 1.1)),
-    ]
     high = 0 if look.report else 3
-    parts += [
-        digits(look.hour, 24, 65.5, 2 + high, "#fff", 800), digits("mm", 24, 65.5, 22.5 + high, "#ff9d82", 800),
-        date(DATE + " ddd", 5.2, 66, 46 + high, paper, 700),
+    return [
+        shapes(theme.ink, *cookie(x, y, 29, 12)), shapes(dark, *marks),
+        shapes(dark, stroke([(x, y), around(x, y, 12.5, hour)], 5.4)),
+        shapes(theme.hand, stroke([(x, y), around(x, y, 18.5, minute)], 3.4)), shapes(theme.ink, disc(x, y, 1.1)),
+        theme.big(look.hour, 24, 65.5, 2 + high, "#fff"), theme.big("mm", 24, 65.5, 22.5 + high, theme.alarm),
+        theme.text(DATE + " ddd", 5.2, 66, 46 + high, clock=True),
+        look.half and theme.text("A", 5.2, 2.5, 2.5, clock=True),
+        look.seconds and [shapes(theme.accent, *cookie(x, y + 14.5, 7, 8)),
+                          theme.big("ss", 6.8, x - 4.4, y + 11.1, theme.on)],
+        look.report and theme.text(look.weather, 5.2 if len(look.weather) < 7 else 4.5, 66, 53.5, theme.accent),
     ]
-    if look.half:
-        parts.append(date("A", 5.2, 2.5, 2.5, paper, 700))
-    if look.seconds:
-        parts += [shapes("#ffd45c", *cookie(x, y + 14.5, 7, 8)),
-                  digits("ss", 6.8, x, y + 11.1, "#23104a", 800, 0, center)]
-    if look.report:
-        parts += [words(look.weather, 5.2 if len(look.weather) < 7 else 4.5, 66, 53.5, "#ffd45c", 700), credit(paper)]
-    return page("#23104a", parts)
 
 
-def wave(look):
-    ink, quiet, blue, glass = "#0b2545", "#33517a", "#0f5fc2", "#ffffffd9"
-    parts = [ribbons(86, 80, 0.95), date(look.date, 6, 6, 5, quiet), digits(look.time, 31, 4.5, 11, ink)]
-    x = 5
-    if look.report:
-        parts += [
-            panel(x, 47, 53, 13.5, glass, 2),
-            look.picture(13, 53.2, 0.46, white="#5d86bd", sun="#f2a100", drops="#2f7df0"),
-            words(f"{look.report['now']}°", 7.4, 20.8, 50, ink, 700),
-            words(name(look.report["code"]), 5.2, 37.8, 51.2, quiet), credit(ink, 5.5),
-        ]
-        x = 60
-    if look.seconds:
-        parts += [panel(x, 47, 19, 13.5, glass, 2), digits("ss", 8.4, x + 9.5, 49.6, blue, 700, 0, center)]
-    return page({"stops": [[0, "#eaf3ff"], [1, "#c4dcfb"]], "angle": 135}, parts)
-
-
-def pixel(look):
-    parts = [
-        dot_number(look.hour, 45, 5, 4, clock=True), dot_number("mm", 45, 5, 35, clock=True),
-        date(DATE, 6.2, 95, 5, "#fff", place=right), date(look.day, 6.2, 95, 13, RED, place=right),
+def overprint(theme, look):
+    """The minutes are printed over the hours."""
+    size = 5.6 if look.seconds else 8
+    return [
+        theme.big(look.hour, 51, 2, -5, theme.accent), theme.big("mm", 51, 35, 20.5, theme.over),
+        theme.right(DATE, 6, 96, 5.5, clock=True), theme.right(look.day, 6, 96, 13, clock=True),
+        look.seconds and theme.big("ss", *((10.5, 4.5, 39.8) if look.report else (20, 4.5, 44)), theme.ink),
+        look.report and [theme.text(f"{look.report['now']}°", size, 4.5, 55.2 - size),
+                         theme.text(name(look.report["code"]), 5, 5, 56.8, theme.quiet)],
     ]
-    if look.seconds:
-        parts.append(dot_number("ss", 30, 65, 25 if look.report else 42.5, RED, True))
-    elif look.report:
-        parts.append(dot_picture(kind(look.report["code"], look.report["day"]), 67.4, 23.5, 2.75))
-    if look.report:
-        parts += [right(look.weather, 6.2, 95, 53), credit(DIM)]
-    return page("#000", parts)
 
 
-def airport(look):
+def flaps(theme, look):
+    """Every part of the date has its own flap."""
     tall, small = (37, 10) if look.report else (42, 13)
     size = 6.4 if look.report else 7
     y = 6.2 + tall
     cards = [("M월", 19), ("D일", 19), ("ddd", 13)] + ([("A", 16)] if look.half else [])
-    parts = [
-        flap(look.hour, 34, 4, 4, 45, tall, clock=True, font="time"),
-        flap("mm", 34, 51, 4, 45, tall, clock=True, font="time"),
-    ]
+    parts = [flap(form, 34, x, 4, 45, tall, clock=True, font="time") for form, x in ((look.hour, 4), ("mm", 51))]
     x = 4
-    for form, wide in cards:
-        parts.append(flap(form, size, x, y, wide, small, YELLOW if form == "ddd" else "#f7f1e1", True))
-        x += wide + 1.2
+    for form, width in cards:
+        parts.append(flap(form, size, x, y, width, small, theme.accent if form == "ddd" else theme.ink, True))
+        x += width + 1.2
     if look.seconds:
-        parts.append(flap("ss", size + 1.4, 79, y, 17, small, YELLOW, True, "time"))
+        parts.append(flap("ss", size + 1.4, 79, y, 17, small, theme.accent, True, "time"))
     if look.report:
         parts += [
-            flap(f"{look.report['now']}°", 6.4, 4, y + 11.2, 19, 8.6, YELLOW),
+            flap(f"{look.report['now']}°", 6.4, 4, y + 11.2, 19, 8.6, theme.accent),
             flap(name(look.report["code"]), 5.6, 24.2, y + 11.2, 33.2, 8.6),
-            look.picture(66, y + 14.8, 0.36, white="#f7f1e1", sun=YELLOW, drops="#b9d4ff"), credit("#c9c2b0"),
+            theme.weather(look.kind, 66, y + 14.8, 7.2),
         ]
-    return page(BOARD, parts)
+    return parts
 
 
-def window(look):
-    hour, what = look.now.hour, kind(look.report["code"]) if look.report else "sun"
-    phase = "dawn" if 5 <= hour < 8 else "day" if 8 <= hour < 17 else "dusk" if 17 <= hour < 19 else "night"
-    if what in ("cloud", "fog", "rain", "snow", "storm"):
-        phase = "dark" if phase == "night" else "grey"
-    colors, ground = sky(phase)
-    parts = []
-    if phase == "night":
-        stars = (58, 3, .3), (74, 15, .25), (50, 15, .3), (3, 20, .25), (97, 30, .3), (72, 5, .3), (97, 4, .25)
-        parts += [shapes("#ffffffcc", *(disc(*star) for star in stars)), shapes("#ffffff14", disc(87, 10.5, 9)),
-                  shapes("#fff3d6", disc(87, 10.5, 5.8))]
-    elif phase in ("grey", "dark"):
-        parts.append(picture(what, 87, 8.8, 0.62, drops="#fff"))
-    else:
-        x, y = (87, 10.5) if phase == "day" else (55, 52)  # Low between the hills, below the time.
-        parts += [shapes("#ffffff26", disc(x, y, 9)), shapes("#ffe9a8", disc(x, y, 6))]
-    parts += [hills(*ground, 52), date(look.date, 6.2, 6, 5.5, "#fff"),
-              digits(look.time, 34.5, 50, 14, "#fff", place=center)]
-    if look.report:
-        parts += [words(look.weather, 6.2, 6, 55.6, weight=700), credit("#ffffffd9")]
-    if look.seconds:
-        parts.append(digits("ss", 7.4, 94, 54.6, "#ffe3b0", 700, 0, right))
-    return page(colors, parts, anchor=1)
-
-
-THEMES = {  # And the font each one uses unless another is chosen.
-    "plain": (plain, "body"), "poster": (poster, "body"), "petal": (petal, "body"), "wave": (wave, "body"),
-    "pixel": (pixel, "tech"), "airport": (airport, "tech"), "window": (window, "body"),
-}
+OWN = {"petal": analog, "poster": overprint, "airport": flaps}
 
 
 def fill_zone(node, zone):
@@ -195,18 +143,22 @@ def fill_zone(node, zone):
         fill_zone(child, zone)
 
 
-def draw(settings, zone, report, now):
+def draw(settings, zone, report, now, narrow=False):
     """The report is the weather, a text to show in its place, or None."""
-    theme, font = THEMES[settings["theme"]]
+    theme = nookboard_themes.get(settings["theme"])
     report = report if settings["weather"] else None
-    view = theme(Look(settings, now, report))
+    look = Look(settings, now, report)
+    face = tall if narrow else OWN.get(settings["theme"], wide if theme.wide else stacked)
+    own = {"x": 5} if face is overprint else {}  # The minutes are in the usual corner.
+    source = credit(theme.quiet, tall=narrow, **own) if look.report else None
+    view = theme.page(face(theme, look), source, hour=now.hour, weather=look.kind, tall=narrow)
     if isinstance(report, str):
         view["children"] += [{"type": "column", "bg": "#7a2e2e", "pad": [4, 2], "at": [None, 1], "children": [
             {"type": "text", "value": report, "size": 4.6, "color": "#fff", "align": "center", "wrap": True},
         ]}]
     if zone:
         fill_zone(view, zone)
-    chosen = {role: font if settings[key] == "body" else settings[key]
+    chosen = {role: theme.font if settings[key] == "body" else settings[key]
               for role, key in (("time", "timeFont"), ("text", "dateFont"))}
     return set_fonts(view, chosen)
 
@@ -214,16 +166,16 @@ def draw(settings, zone, report, now):
 def main():
     start, stop = begin()
     common = start["settings"]
-    clocks = [widget["settings"] for widget in start["widgets"]]
+    clocks = [(widget["settings"], widget.get("columns", 1) > 1) for widget in start["widgets"]]
     screen = Screen()
     spot = weather.place(common)
-    wanted = any(settings["weather"] for settings in clocks)
+    wanted = any(settings["weather"] for settings, _ in clocks)
     report = None if spot else "공통 설정에서 날씨 지역의 위도와 경도를 입력하세요"
     loaded = following = wait = 0
 
     def show():
         now = datetime.now(ZoneInfo(common["timeZone"]) if common["timeZone"] else None)
-        screen.show([draw(settings, common["timeZone"], report, now) for settings in clocks])
+        screen.show([draw(settings, common["timeZone"], report, now, narrow) for settings, narrow in clocks])
         return now
 
     show()  # Loading the weather can take a while.

@@ -5,15 +5,16 @@
 
 | 플러그인 | 위젯 | 설명 |
 |---|---|---|
-| [`clock`](clock) | `digital` | 시간과 날짜, 날씨. 테마 7종 |
-| [`calendar`](calendar) | `month` | 이번 달 달력과 오늘 날짜. 시계와 같은 테마 7종 |
-| [`pi-status`](pi-status) | `overview` | Pi의 온도, CPU, 메모리, 저장 공간, 켜진 시간. 전원 전압이 부족하면 경고. 시계와 같은 테마 7종. |
-| [`weather`](weather) | `today`, `week` | 시간대별 날씨와 5일 예보. 시계와 같은 테마 7종 |
-| [`andong-bus`](andong-bus) | `stop` | 안동 시내버스 정류장의 도착 예정 버스. 시계와 같은 테마 7종 |
+| [`clock`](clock) | `digital` | 시간과 날짜, 날씨 |
+| [`calendar`](calendar) | `month` | 이번 달 달력과 오늘 날짜 |
+| [`pi-status`](pi-status) | `overview` | Pi의 온도, CPU, 메모리, 저장 공간, 켜진 시간. 전원 전압이 부족하면 경고 |
+| [`weather`](weather) | `today`, `week` | 시간대별 날씨와 5일 예보 |
+| [`andong-bus`](andong-bus) | `stop` | 안동 시내버스 정류장의 도착 예정 버스 |
 
 모두 플러그인 API 1을 씁니다.
-테마는 여백, 포스터, 꽃잎, 물결, 픽셀, 공항, 창밖입니다.
-실행 도우미는 `nookboard_plugin`, 테마의 그림은 `nookboard_scene`, 날씨 지역과 아이콘은 `nookboard_weather`에 있으며 모두 코어가 제공합니다. 이 모듈이 없는 예전 코어에서는 실행되지 않으니 코어를 먼저 업데이트하세요.
+테마 7종(여백, 포스터, 꽃잎, 물결, 픽셀, 공항, 창밖)은 모든 위젯에서 같고, 코어 0.8.0부터 코어에 있습니다.
+플러그인에는 데이터와 배치만 두고 색이나 모양은 적지 않습니다. 테마를 고치거나 추가하는 방법은 [테마 문서](https://github.com/nookboard/core/blob/main/docs/themes.md)를 참고하세요.
+`manifest.json`의 `core`보다 낮은 코어에는 설치되지 않으므로 코어를 먼저 배포하세요.
 
 플러그인 작성법은 [플러그인 API 문서](https://github.com/nookboard/core/blob/main/docs/plugin-api.md)를 참고하세요.
 
@@ -43,3 +44,12 @@
 ```bash
 ../core/.venv/bin/pytest tests
 ```
+
+모든 위젯과 테마를 한눈에 보고, 고치기 전과 비교할 수도 있습니다.
+
+```bash
+../core/.venv/bin/python tools/gallery.py /tmp/before
+../core/.venv/bin/python tools/gallery.py /tmp/after --against /tmp/before
+```
+
+`/tmp/after/index.html`을 브라우저로 여세요. 브라우저가 그리므로 글자 모양은 Pi와 조금 다를 수 있습니다.
