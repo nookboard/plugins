@@ -2,7 +2,7 @@
   "api": 1,
   "id": "calendar",
   "name": "캘린더",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "core": "0.8.0",
   "description": "이번 달 달력과 오늘 날짜, 한국 공휴일을 시계와 같은 테마로 보여 줍니다",
   "backend": { "runtime": "python", "entry": "main.py" },

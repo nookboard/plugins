@@ -2,7 +2,7 @@
   "api": 1,
   "id": "weather",
   "name": "날씨 예보",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "core": "0.8.0",
   "description": "시간대별·주간 날씨를 시계와 같은 테마로 보여 줍니다. 데이터: Open-Meteo.com (CC BY 4.0, 비상업용)",
   "backend": { "runtime": "python", "entry": "main.py" },

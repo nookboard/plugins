@@ -2,7 +2,7 @@
   "api": 1,
   "id": "world-clock",
   "name": "세계 시간",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "core": "0.10.0",
   "description": "여러 도시의 시각과 시차를 시계와 같은 테마로 보여 줍니다",
   "backend": {
