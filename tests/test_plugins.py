@@ -2,6 +2,8 @@
 
 import importlib
 import json
+import shutil
+import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -249,7 +251,7 @@ def test_stops_to_choose_from(load, monkeypatch):
 
 
 def test_the_table_of_holidays():
-    table = json.loads((ROOT / "calendar" / "holidays.json").read_text())
+    table = json.loads((ROOT / "calendar" / "backend" / "holidays.json").read_text())
     assert list(table) == [str(year) for year in range(2026, 2037)]
     # Of the lunar calendar, a substitute, and one of the sun.
     assert {"9-25", "10-5", "12-25"} <= set(table["2026"]) and "12-24" not in table["2026"]
@@ -268,3 +270,33 @@ def test_the_clock_on_one_line_has_no_zero_in_front(load, hour, shown):
     clock = load("clock")
     settings = {"theme": "plain", "timeFont": "body", "dateFont": "body", "hour12": True, "seconds": False, "weather": False}
     assert f'"time": "{shown}"' in check(clock.draw(settings, "", None, datetime(2026, 12, 22, hour, 48)))
+
+
+@pytest.fixture
+def alone(tmp_path):
+    """Starts Python where the core runs a backend: only the folder "backend" of the plugin is there."""
+    def alone(plugin, *args):
+        app = tmp_path / "app"
+        shutil.copytree(ROOT / plugin / "backend", app)
+        return subprocess.Popen([sys.executable, "-s", "-B", *args], cwd=app, text=True, stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                env={"PYTHONPATH": str(SDK), "LANG": "C.UTF-8"})
+
+    return alone
+
+
+@pytest.mark.parametrize("plugin", PLUGINS)
+def test_backends_start_without_the_rest_of_the_plugin(alone, plugin):
+    process = alone(plugin, "-c", "import main")
+    _, errors = process.communicate(timeout=20)
+    assert process.returncode == 0, errors
+
+
+def test_the_calendar_runs_without_the_rest_of_the_plugin(alone):
+    settings = {"theme": "plain", "titleFont": "body", "gridFont": "body", "weekStart": "sunday"}
+    process = alone("calendar", "main.py")
+    process.stdin.write(json.dumps({"settings": {"timeZone": "Asia/Seoul"}, "widgets": [{"settings": settings}]}) + "\n")
+    process.stdin.flush()
+    first = process.stdout.readline()
+    _, errors = process.communicate(timeout=20)  # Closes its input, which asks it to end.
+    assert first and json.loads(first)["type"] == "view" and process.returncode == 0, errors

@@ -1,4 +1,4 @@
-"""Writes calendar/holidays.json: the public holidays of Korea, with those of the lunar calendar and substitutes.
+"""Writes calendar/backend/holidays.json: the public holidays of Korea, with those of the lunar calendar and substitutes.
 
     uv run --no-project --with holidays python tools/korean_holidays.py
 
@@ -19,7 +19,7 @@ def main():
         for year in YEARS
     }
     rows = ",\n".join(f"  {json.dumps(year)}: {json.dumps(found)}" for year, found in days.items())
-    (Path(__file__).parents[1] / "calendar" / "holidays.json").write_text(f"{{\n{rows}\n}}\n")
+    (Path(__file__).parents[1] / "calendar" / "backend" / "holidays.json").write_text(f"{{\n{rows}\n}}\n")
 
 
 if __name__ == "__main__":

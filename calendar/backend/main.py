@@ -10,7 +10,8 @@ from nookboard_plugin import Screen, begin
 from nookboard_scene import WEEKDAYS, month, set_fonts
 
 SUNDAY = 6
-HOLIDAYS = json.loads((Path(__file__).parents[1] / "holidays.json").read_text())  # See tools/korean_holidays.py.
+# Written by tools/korean_holidays.py. A backend only sees its own folder, so the table has to be in it.
+HOLIDAYS = json.loads(Path(__file__).with_name("holidays.json").read_text())
 
 
 def grid(theme, today, first, left, step, top, bottom, size):

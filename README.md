@@ -54,7 +54,7 @@
 
 ### 공휴일
 
-`calendar/holidays.json`에 2036년까지의 한국 공휴일과 대체공휴일이 있습니다. 임시공휴일이 생기거나 법이 바뀌면 다시 만들고 `version`을 올리세요.
+`calendar/backend/holidays.json`에 2036년까지의 한국 공휴일과 대체공휴일이 있습니다. 임시공휴일이 생기거나 법이 바뀌면 다시 만들고 `version`을 올리세요.
 
 ```bash
 uv run --no-project --with holidays python tools/korean_holidays.py
