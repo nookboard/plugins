@@ -12,7 +12,7 @@ from nookboard.plugins import read_manifest
 from nookboard.views import check_view
 
 ROOT = Path(__file__).parent.parent
-PLUGINS = ("clock", "calendar", "pi-status", "weather", "andong-bus")
+PLUGINS = ("clock", "calendar", "pi-status", "weather", "andong-bus", "home-assistant")
 sys.path.insert(0, str(SDK))
 from nookboard_themes import THEMES  # noqa: E402
 
@@ -28,7 +28,7 @@ UNKNOWN = STATE | {"temperature": None, "undervoltage": None}
 @pytest.fixture
 def load(monkeypatch):
     def load(plugin, module="main"):
-        for name in ("main", "weather", "forecast", "arrivals"):
+        for name in ("main", "weather", "forecast", "arrivals", "hass", "entities"):
             sys.modules.pop(name, None)
         monkeypatch.syspath_prepend(SDK)
         monkeypatch.syspath_prepend(ROOT / plugin / "backend")

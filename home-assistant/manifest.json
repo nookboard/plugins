@@ -1,0 +1,152 @@
+{
+  "api": 1,
+  "id": "home-assistant",
+  "name": "Home Assistant",
+  "version": "1.0.0",
+  "core": "0.10.0",
+  "description": "Home Assistant의 센서와 기기 상태를 시계와 같은 테마로 보여 줍니다",
+  "backend": {
+    "runtime": "python",
+    "entry": "main.py"
+  },
+  "permissions": {
+    "network": true
+  },
+  "settings": {
+    "type": "object",
+    "properties": {
+      "url": {
+        "type": "string",
+        "title": "Home Assistant 주소",
+        "description": "IP 주소로 적으세요. 예: http://192.168.0.10:8123",
+        "default": "",
+        "maxLength": 200
+      }
+    }
+  },
+  "secrets": {
+    "token": {
+      "title": "장기 액세스 토큰",
+      "description": "Home Assistant의 사용자 프로필 → 보안에서 만듭니다",
+      "required": true
+    }
+  },
+  "widgets": [
+    {
+      "id": "sensor",
+      "name": "Home Assistant 값",
+      "settings": {
+        "type": "object",
+        "properties": {
+          "entity": {
+            "type": "string",
+            "format": "search",
+            "choices": "entities.py",
+            "title": "엔티티",
+            "default": "",
+            "maxLength": 255,
+            "description": "이름이나 엔티티 ID로 찾습니다. 주소와 토큰을 먼저 입력하세요"
+          },
+          "name": {
+            "type": "string",
+            "title": "표시 이름",
+            "default": "",
+            "maxLength": 30,
+            "description": "비우면 Home Assistant의 이름을 씁니다"
+          },
+          "theme": {
+            "type": "string",
+            "format": "theme",
+            "title": "테마",
+            "default": "plain",
+            "description": "글꼴이 Pretendard (기본)이면 테마에 어울리는 글꼴을 씁니다. 픽셀의 큰 숫자는 글꼴을 바꿔도 그대로입니다"
+          },
+          "font": {
+            "type": "string",
+            "format": "font",
+            "title": "글꼴",
+            "default": "body"
+          }
+        }
+      }
+    },
+    {
+      "id": "list",
+      "name": "Home Assistant 목록",
+      "settings": {
+        "type": "object",
+        "properties": {
+          "entity1": {
+            "type": "string",
+            "format": "search",
+            "choices": "entities.py",
+            "title": "엔티티 1",
+            "default": "",
+            "maxLength": 255
+          },
+          "name1": {
+            "type": "string",
+            "title": "표시 이름 1",
+            "default": "",
+            "maxLength": 30
+          },
+          "entity2": {
+            "type": "string",
+            "format": "search",
+            "choices": "entities.py",
+            "title": "엔티티 2",
+            "default": "",
+            "maxLength": 255
+          },
+          "name2": {
+            "type": "string",
+            "title": "표시 이름 2",
+            "default": "",
+            "maxLength": 30
+          },
+          "entity3": {
+            "type": "string",
+            "format": "search",
+            "choices": "entities.py",
+            "title": "엔티티 3",
+            "default": "",
+            "maxLength": 255
+          },
+          "name3": {
+            "type": "string",
+            "title": "표시 이름 3",
+            "default": "",
+            "maxLength": 30
+          },
+          "entity4": {
+            "type": "string",
+            "format": "search",
+            "choices": "entities.py",
+            "title": "엔티티 4",
+            "default": "",
+            "maxLength": 255
+          },
+          "name4": {
+            "type": "string",
+            "title": "표시 이름 4",
+            "default": "",
+            "maxLength": 30
+          },
+          "theme": {
+            "type": "string",
+            "format": "theme",
+            "title": "테마",
+            "default": "plain",
+            "description": "글꼴이 Pretendard (기본)이면 테마에 어울리는 글꼴을 씁니다. 픽셀의 큰 숫자는 글꼴을 바꿔도 그대로입니다"
+          },
+          "font": {
+            "type": "string",
+            "format": "font",
+            "title": "글꼴",
+            "default": "body"
+          }
+        }
+      }
+    }
+  ]
+}

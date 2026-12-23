@@ -25,7 +25,7 @@ from nookboard.notation import path_steps, rgba  # noqa: E402
 from nookboard.views import check_view  # noqa: E402
 from nookboard_themes import THEMES  # noqa: E402
 
-MODULES = ("main", "weather", "forecast", "arrivals")  # Every plugin has its own files with these names.
+MODULES = ("main", "weather", "forecast", "arrivals", "hass", "entities")  # Every plugin has its own files with these names.
 FILES = {
     "Pretendard Variable": {"PretendardVariable": "45 920"},
     "IBM Plex Sans KR": {"IBMPlexSansKR-Regular": 400, "IBMPlexSansKR-Medium": 500, "IBMPlexSansKR-Bold": 700},
@@ -56,6 +56,15 @@ BUSES = [
     {"routeName": "110", "via": "교보생명 -> 하회마을", "stationOrd": 5, "provideType": "21시 25분 출발 예정"},
     {"routeName": "210", "via": "교보생명 -> 하회마을", "stationOrd": 1, "provideType": "22시 05분 출발 예정"},
 ]
+HOME = {
+    "sensor.t": ("23.46", {"friendly_name": "거실 온도", "unit_of_measurement": "°C"}),
+    "sensor.cold": ("-12.5", {"friendly_name": "아주 긴 이름을 가진 베란다 냉동고 온습도 센서", "unit_of_measurement": "°C"}),
+    "sensor.h": ("48.2", {"friendly_name": "거실 습도", "unit_of_measurement": "%"}),
+    "sensor.w": ("12345.6", {"friendly_name": "전력", "unit_of_measurement": "W"}),
+    "binary_sensor.d": ("on", {"friendly_name": "현관문", "device_class": "door"}),
+    "sensor.text": ("오늘은 재활용 쓰레기를 버리는 날입니다", {"friendly_name": "알림"}),
+    "sensor.gone": ("unavailable", {"friendly_name": "안방 공기청정기"}),
+}
 
 
 def load(plugin, module="main"):
@@ -73,6 +82,9 @@ def samples(theme):
     views = {}
     clock, calendar, status = load("clock"), load("calendar"), load("pi-status")
     weather, bus = load("weather"), load("andong-bus")
+    home = load("home-assistant")
+    states = {id: {"entity_id": id, "state": state, "attributes": more} for id, (state, more) in HOME.items()}
+    readings = {id: home.hass.read(state, NOW.astimezone()) for id, state in states.items()}
     buses = bus.arrivals.read_buses(BUSES, set(), NOW)
     settings = {"theme": theme, "font": "body"}
     times = {"theme": theme, "timeFont": "body", "dateFont": "body", "hour12": False, "seconds": False, "weather": False}
@@ -88,6 +100,11 @@ def samples(theme):
             views[f"weather-{widget}{end}"] = weather.draw(widget, settings, REPORT, 14, tall)
             views[f"weather-{widget}-frost{end}"] = weather.draw(widget, settings, FROST, NOW.hour, tall)
         views[f"andong-bus{end}"] = bus.draw(settings, "안동역(안동터미널)", buses, NOW, tall)
+        for id, reading in readings.items():
+            views[f"home-{id}{end}"] = home.draw(settings, reading, NOW.hour, tall)
+        views[f"home-list{end}"] = home.draw(settings, list(readings.values())[:4], NOW.hour, tall)
+        views[f"home-list-long{end}"] = home.draw(settings, list(readings.values())[3:], NOW.hour, tall)
+        views[f"home-empty{end}"] = home.draw(settings, "위젯 설정에서 엔티티를 고르세요", NOW.hour, tall)
     return views
 
 
