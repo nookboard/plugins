@@ -2,8 +2,8 @@
   "api": 1,
   "id": "clock",
   "name": "시계",
-  "version": "2.2.0",
-  "core": "0.8.0",
+  "version": "2.3.0",
+  "core": "0.12.0",
   "description": "시간과 날짜, 날씨를 여러 테마로 보여 줍니다. 날씨 데이터: Open-Meteo.com (CC BY 4.0, 비상업용)",
   "backend": { "runtime": "python", "entry": "main.py" },
   "permissions": { "network": true },
@@ -26,46 +26,8 @@
         ]
       },
       "weatherPlace": {
-        "title": "날씨 지역",
-        "description": "날씨를 켠 시계에 적용됩니다. 이 지역의 좌표와 Pi의 IP 주소가 Open-Meteo로 전달됩니다",
-        "default": "seoul",
-        "oneOf": [
-          { "const": "seoul", "title": "서울" },
-          { "const": "busan", "title": "부산" },
-          { "const": "incheon", "title": "인천" },
-          { "const": "daegu", "title": "대구" },
-          { "const": "daejeon", "title": "대전" },
-          { "const": "gwangju", "title": "광주" },
-          { "const": "ulsan", "title": "울산" },
-          { "const": "sejong", "title": "세종" },
-          { "const": "suwon", "title": "수원" },
-          { "const": "chuncheon", "title": "춘천" },
-          { "const": "gangneung", "title": "강릉" },
-          { "const": "cheongju", "title": "청주" },
-          { "const": "jeonju", "title": "전주" },
-          { "const": "jeju", "title": "제주" },
-          { "const": "tokyo", "title": "도쿄" },
-          { "const": "shanghai", "title": "상하이" },
-          { "const": "london", "title": "런던" },
-          { "const": "paris", "title": "파리" },
-          { "const": "newyork", "title": "뉴욕" },
-          { "const": "losangeles", "title": "로스앤젤레스" },
-          { "const": "custom", "title": "직접 입력" }
-        ]
-      },
-      "weatherLatitude": {
-        "type": "number",
-        "title": "위도",
-        "description": "날씨 지역이 직접 입력일 때만 씁니다. 예: 37.57",
-        "minimum": -90,
-        "maximum": 90
-      },
-      "weatherLongitude": {
-        "type": "number",
-        "title": "경도",
-        "description": "날씨 지역이 직접 입력일 때만 씁니다. 예: 126.98",
-        "minimum": -180,
-        "maximum": 180
+        "type": "string", "format": "search", "choices": "places.py", "query": true, "title": "날씨 지역", "default": "seoul",
+        "description": "날씨를 켠 시계에 적용됩니다. 동네나 도시 이름, 또는 37.57, 126.98 같은 좌표로 찾습니다. 검색어는 Photon과 Open-Meteo로, 고른 지역의 좌표는 Open-Meteo로 Pi의 IP 주소와 함께 전달됩니다. 지명: © OpenStreetMap 기여자, GeoNames"
       }
     }
   },

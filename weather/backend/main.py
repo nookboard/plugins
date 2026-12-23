@@ -98,7 +98,7 @@ def main():
     start, stop = begin()
     widgets, spot = start["widgets"], place(start["settings"])
     if spot is None:
-        fail("공통 설정에서 지역의 위도와 경도를 입력하세요")
+        fail("공통 설정에서 지역을 검색해 고르세요")
         stop.wait()
         return
     screen, loaded, wait = Screen(), None, 0

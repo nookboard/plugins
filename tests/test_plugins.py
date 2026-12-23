@@ -98,15 +98,26 @@ def test_custom_place_needs_both_coordinates(load):
     assert weather.place({"weatherPlace": "seoul"}) == (37.57, 126.98)
     assert weather.place({"weatherPlace": "custom", "weatherLatitude": 1.0}) is None
     assert weather.place({"weatherPlace": "custom", "weatherLatitude": 0, "weatherLongitude": 0}) == (0, 0)
+    assert weather.place({"weatherPlace": "36.56,128.73 안동시, 경상북도"}) == (36.56, 128.73)
+    assert weather.place({"weatherPlace": ""}) is None
 
 
 @pytest.mark.parametrize("plugin", ("clock", "weather"))
-def test_places_match_the_settings(load, plugin):
-    load(plugin)
-    places = sys.modules["nookboard_weather"].PLACES
-    manifest = json.loads((ROOT / plugin / "manifest.json").read_text())
-    choices = manifest["settings"]["properties"]["weatherPlace"]["oneOf"]
-    assert {choice["const"] for choice in choices} == {*places, "custom"}
+def test_settings_from_before_the_search_stay_valid(plugin):
+    manifest = read_manifest((ROOT / plugin / "manifest.json").read_bytes())
+    for old in ({}, {"weatherPlace": "busan"},
+                {"weatherPlace": "custom", "weatherLatitude": 36.57, "weatherLongitude": 128.73}):
+        assert manifest.errors(old) == []
+
+
+@pytest.mark.parametrize("plugin", ("clock", "weather"))
+def test_places_are_found_without_the_rest_of_the_plugin(alone, plugin):
+    old = {"weatherPlace": "custom", "weatherLatitude": 36.57, "weatherLongitude": 128.73}
+    # Neither needs the network: what the old setting is called, and coordinates.
+    for number, (query, title) in enumerate((("", "36.57, 128.73"), ("35.1, 129", "35.1, 129"))):
+        process = alone(plugin, "places.py", name=f"app{number}")
+        answer, errors = process.communicate(json.dumps({"settings": old, "query": query}) + "\n", timeout=20)
+        assert process.returncode == 0 and json.loads(answer)["title"] == title, errors
 
 
 @pytest.mark.parametrize("theme", THEMES)
@@ -275,8 +286,8 @@ def test_the_clock_on_one_line_has_no_zero_in_front(load, hour, shown):
 @pytest.fixture
 def alone(tmp_path):
     """Starts Python where the core runs a backend: only the folder "backend" of the plugin is there."""
-    def alone(plugin, *args):
-        app = tmp_path / "app"
+    def alone(plugin, *args, name="app"):
+        app = tmp_path / name
         shutil.copytree(ROOT / plugin / "backend", app)
         return subprocess.Popen([sys.executable, "-s", "-B", *args], cwd=app, text=True, stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,

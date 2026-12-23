@@ -177,7 +177,7 @@ def main():
     screen = Screen()
     spot = weather.place(common)
     wanted = any(settings["weather"] for settings, _ in clocks)
-    report = None if spot else "공통 설정에서 날씨 지역의 위도와 경도를 입력하세요"
+    report = None if spot else "공통 설정에서 날씨 지역을 검색해 고르세요"
     loaded = following = wait = 0
 
     def show():
