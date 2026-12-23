@@ -6,6 +6,7 @@
 | 플러그인 | 위젯 | 설명 |
 |---|---|---|
 | [`clock`](clock) | `digital` | 시간과 날짜, 날씨 |
+| [`world-clock`](world-clock) | `cities` | 최대 네 도시의 시각과 시차, 낮과 밤 |
 | [`calendar`](calendar) | `month` | 이번 달 달력과 오늘 날짜 |
 | [`pi-status`](pi-status) | `overview` | Pi의 온도, CPU, 메모리, 저장 공간, 켜진 시간. 전원 전압이 부족하면 경고 |
 | [`weather`](weather) | `today`, `week` | 시간대별 날씨와 5일 예보 |

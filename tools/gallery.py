@@ -14,6 +14,7 @@ import json
 import sys
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT.parent / "core"
@@ -25,7 +26,7 @@ from nookboard.notation import path_steps, rgba  # noqa: E402
 from nookboard.views import check_view  # noqa: E402
 from nookboard_themes import THEMES  # noqa: E402
 
-MODULES = ("main", "weather", "forecast", "arrivals", "hass", "entities")  # Every plugin has its own files with these names.
+MODULES = ("main", "weather", "forecast", "arrivals", "hass", "entities", "cities")  # Every plugin has its own files with these names.
 FILES = {
     "Pretendard Variable": {"PretendardVariable": "45 920"},
     "IBM Plex Sans KR": {"IBMPlexSansKR-Regular": 400, "IBMPlexSansKR-Medium": 500, "IBMPlexSansKR-Bold": 700},
@@ -82,7 +83,9 @@ def samples(theme):
     views = {}
     clock, calendar, status = load("clock"), load("calendar"), load("pi-status")
     weather, bus = load("weather"), load("andong-bus")
-    home = load("home-assistant")
+    home, world = load("home-assistant"), load("world-clock")
+    towns = {"theme": theme, "font": "body", "hour12": False, "city1": "newyork", "city2": "newdelhi", "city3": "seoul",
+             "city4": "buenosaires"}
     states = {id: {"entity_id": id, "state": state, "attributes": more} for id, (state, more) in HOME.items()}
     readings = {id: home.hass.read(state, NOW.astimezone()) for id, state in states.items()}
     buses = bus.arrivals.read_buses(BUSES, set(), NOW)
@@ -104,6 +107,10 @@ def samples(theme):
             views[f"home-{id}{end}"] = home.draw(settings, reading, NOW.hour, tall)
         views[f"home-list{end}"] = home.draw(settings, list(readings.values())[:4], NOW.hour, tall)
         views[f"home-list-long{end}"] = home.draw(settings, list(readings.values())[3:], NOW.hour, tall)
+        # From Seoul, wherever this runs: the days and differences depend on it.
+        here = NOW.replace(tzinfo=ZoneInfo("Asia/Seoul"))
+        views[f"world{end}"] = world.draw(towns, here, tall)
+        views[f"world-half{end}"] = world.draw(towns | {"hour12": True, "city3": "nowhere"}, here, tall)
         views[f"home-empty{end}"] = home.draw(settings, "위젯 설정에서 엔티티를 고르세요", NOW.hour, tall)
     return views
 

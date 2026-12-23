@@ -1,0 +1,74 @@
+{
+  "api": 1,
+  "id": "world-clock",
+  "name": "세계 시간",
+  "version": "1.0.0",
+  "core": "0.10.0",
+  "description": "여러 도시의 시각과 시차를 시계와 같은 테마로 보여 줍니다",
+  "backend": {
+    "runtime": "python",
+    "entry": "main.py"
+  },
+  "widgets": [
+    {
+      "id": "cities",
+      "name": "세계 시간",
+      "settings": {
+        "type": "object",
+        "properties": {
+          "city1": {
+            "type": "string",
+            "format": "search",
+            "choices": "cities.py",
+            "title": "도시 1",
+            "default": "newyork",
+            "maxLength": 60,
+            "description": "도시나 나라 이름으로 찾습니다. 목록에 없으면 Asia/Seoul 같은 시간대 이름을 쓰세요. 칸을 비우면 나오지 않습니다"
+          },
+          "city2": {
+            "type": "string",
+            "format": "search",
+            "choices": "cities.py",
+            "title": "도시 2",
+            "default": "losangeles",
+            "maxLength": 60
+          },
+          "city3": {
+            "type": "string",
+            "format": "search",
+            "choices": "cities.py",
+            "title": "도시 3",
+            "default": "london",
+            "maxLength": 60
+          },
+          "city4": {
+            "type": "string",
+            "format": "search",
+            "choices": "cities.py",
+            "title": "도시 4",
+            "default": "sydney",
+            "maxLength": 60
+          },
+          "hour12": {
+            "type": "boolean",
+            "title": "12시간제",
+            "default": false
+          },
+          "theme": {
+            "type": "string",
+            "format": "theme",
+            "title": "테마",
+            "default": "plain",
+            "description": "글꼴이 Pretendard (기본)이면 테마에 어울리는 글꼴을 씁니다"
+          },
+          "font": {
+            "type": "string",
+            "format": "font",
+            "title": "글꼴",
+            "default": "body"
+          }
+        }
+      }
+    }
+  ]
+}
