@@ -72,7 +72,7 @@ CITIES = {
     "stockholm": City("스톡홀름", "스웨덴", "Europe/Stockholm"),
     "helsinki": City("헬싱키", "핀란드", "Europe/Helsinki"),
     "reykjavik": City("레이캬비크", "아이슬란드", "Atlantic/Reykjavik"),
-    "kyiv": City("키이우", "우크라이나", "Europe/Kiev"),
+    "kyiv": City("키이우", "우크라이나", "Europe/Kyiv"),
     "moscow": City("모스크바", "러시아", "Europe/Moscow"),
     "vladivostok": City("블라디보스토크", "러시아", "Asia/Vladivostok"),
     "cairo": City("카이로", "이집트", "Africa/Cairo"),
