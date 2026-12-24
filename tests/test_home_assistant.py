@@ -1,5 +1,7 @@
 """The Home Assistant plugin, against a server that answers like Home Assistant."""
 
+import base64
+import hashlib
 import http.server
 import json
 import os
@@ -20,6 +22,14 @@ STATES = [
     {"entity_id": "binary_sensor.door", "state": "on", "attributes": {"friendly_name": "현관문", "device_class": "door"}},
     {"entity_id": "switch.nameless", "state": "off", "attributes": {}},
 ]
+REGISTRY = {
+    "config/entity_registry/list_for_display": {"entities": [
+        {"ei": "sensor.temperature", "di": "thermometer"}, {"ei": "switch.nameless", "di": "thermometer", "ec": 1},
+        {"ei": "binary_sensor.door", "di": "thermometer", "ai": "hall"},
+    ]},
+    "config/device_registry/list": [{"id": "thermometer", "area_id": "living"}, {"id": "x" * 70000, "area_id": None}],
+    "config/area_registry/list": [{"area_id": "living", "name": "거실"}, {"area_id": "hall", "name": "현관"}],
+}
 LOOK = {"theme": "plain", "font": "body"}
 
 
@@ -28,7 +38,40 @@ def server():
     """Notes every request. Its token is "good"."""
 
     class Handler(http.server.BaseHTTPRequestHandler):
+        def say(self, message):
+            """In two frames, with a ping between them."""
+            data = json.dumps(message).encode()
+            for first, part in ((0x01, data[:5]), (0x89, b"hi"), (0x80, data[5:])):
+                size = len(part)
+                length = bytes([size]) if size < 126 else b"\x7e" + size.to_bytes(2) if size < 2**16 else b"\x7f" + size.to_bytes(8)
+                self.wfile.write(bytes([first]) + length + part)
+
+        def hear(self):
+            while True:
+                first, size = self.rfile.read(2)
+                size &= 0x7F
+                size = int.from_bytes(self.rfile.read(2)) if size == 126 else size
+                mask = self.rfile.read(4)
+                data = bytes(b ^ mask[i % 4] for i, b in enumerate(self.rfile.read(size)))
+                if first & 0x0F == 1:
+                    return json.loads(data)
+
+        def websocket(self):
+            key = self.headers["Sec-WebSocket-Key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+            self.send_response(101)
+            self.send_header("Sec-WebSocket-Accept", base64.b64encode(hashlib.sha1(key.encode()).digest()).decode())
+            self.end_headers()
+            self.say({"type": "auth_required"})
+            assert self.hear() == {"type": "auth", "access_token": "good"}
+            self.say({"type": "auth_ok"})
+            for _ in REGISTRY:
+                asked = self.hear()
+                self.say({"id": asked["id"], "type": "result", "success": True, "result": REGISTRY[asked["type"]]})
+            self.rfile.read()  # Like Home Assistant, it leaves closing to the other side.
+
         def do_GET(self):
+            if self.path == "/api/websocket" and self.server.rooms:
+                return self.websocket()
             self.server.seen.append((self.path, self.headers["Authorization"]))
             status, body = 404, {"message": "Entity not found."}
             if self.server.moved:
@@ -51,7 +94,7 @@ def server():
             pass
 
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
-        server.seen, server.moved = [], None
+        server.seen, server.moved, server.rooms = [], None, True
         server.url = f"http://127.0.0.1:{server.server_port}"
         threading.Thread(target=server.serve_forever, daemon=True).start()
         yield server
@@ -78,10 +121,25 @@ def start(url, token="good", **more):
 
 def test_entities_to_choose_from(server):
     assert run("entities.py", start(server.url)) == [
-        {"type": "choice", "const": "switch.nameless", "title": "switch.nameless", "description": "switch.nameless"},
-        {"type": "choice", "const": "sensor.temperature", "title": "거실 온도", "description": "sensor.temperature"},
-        {"type": "choice", "const": "binary_sensor.door", "title": "현관문", "description": "binary_sensor.door"},
+        {"type": "choice", "const": "sensor.temperature", "title": "거실 온도",
+         "description": "거실 · 센서 · 23.5° · sensor.temperature"},
+        {"type": "choice", "const": "binary_sensor.door", "title": "현관문",
+         "description": "현관 · 감지 센서 · 열림 · binary_sensor.door"},
+        {"type": "choice", "const": "switch.nameless", "title": "switch.nameless",  # For diagnostics, so it is last.
+         "description": "거실 · 스위치 · 꺼짐 · switch.nameless"},
     ]
+
+
+def test_entities_without_their_rooms(server):
+    server.rooms = False
+    found = run("entities.py", start(server.url))
+    assert [one["description"] for one in found] == [
+        "스위치 · 꺼짐 · switch.nameless", "센서 · 23.5° · sensor.temperature", "감지 센서 · 열림 · binary_sensor.door"]
+
+
+def test_a_wrong_token_is_sent_once_when_looking_for_entities(server):
+    run("entities.py", start(server.url, "bad"))
+    assert len(server.seen) == 1
 
 
 def test_why_there_are_no_entities(server):

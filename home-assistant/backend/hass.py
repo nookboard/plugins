@@ -47,6 +47,18 @@ SPOKEN = {
     "valve", "weather",
 }
 
+# What people call the domains, for finding an entity by its kind.
+KINDS = {
+    "alarm_control_panel": "경비", "automation": "자동화", "binary_sensor": "감지 센서", "button": "버튼", "calendar": "일정",
+    "camera": "카메라", "climate": "냉난방", "counter": "카운터", "cover": "커튼·문", "device_tracker": "위치 추적",
+    "event": "이벤트", "fan": "선풍기·환풍기", "humidifier": "가습기·제습기", "input_boolean": "스위치", "input_datetime": "날짜·시각",
+    "input_number": "숫자", "input_select": "선택", "input_text": "글자", "light": "조명", "lock": "잠금장치",
+    "media_player": "미디어", "number": "숫자", "person": "사람", "remote": "리모컨", "scene": "장면", "script": "스크립트",
+    "select": "선택", "sensor": "센서", "siren": "사이렌", "sun": "해", "switch": "스위치", "text": "글자", "timer": "타이머",
+    "todo": "할 일", "update": "업데이트", "vacuum": "청소기", "valve": "밸브", "water_heater": "온수기", "weather": "날씨",
+    "zone": "구역",
+}
+
 
 class Problem(Exception):
     """Why nothing can be read, for the person who set this up."""
@@ -104,16 +116,16 @@ def base(url):
 
 class Client:
     def __init__(self, settings, secrets):
-        self._base = base(settings["url"])
-        token = secrets["token"].strip()
-        if not token.isascii() or not token.isprintable():
+        self.base = base(settings["url"])
+        self.token = secrets["token"].strip()
+        if not self.token.isascii() or not self.token.isprintable():
             raise Denied("토큰이 올바르지 않습니다")
-        self._headers = {"Authorization": f"Bearer {token}"}
+        self._headers = {"Authorization": f"Bearer {self.token}"}
 
     def _get(self, path):
         """None if there is no such thing."""
         try:
-            with _opener.open(urllib.request.Request(self._base + path, headers=self._headers), timeout=TIMEOUT) as answer:
+            with _opener.open(urllib.request.Request(self.base + path, headers=self._headers), timeout=TIMEOUT) as answer:
                 return json.load(answer)
         except urllib.error.HTTPError as exc:
             exc.close()
@@ -129,7 +141,7 @@ class Client:
         except (OSError, http.client.HTTPException) as exc:
             if isinstance(getattr(exc, "reason", exc), ssl.SSLCertVerificationError):
                 raise Problem("인증서를 확인할 수 없습니다. 내부망의 http 주소를 쓰세요") from None
-            if (urlsplit(self._base).hostname or "").endswith(".local"):
+            if (urlsplit(self.base).hostname or "").endswith(".local"):
                 raise Problem("Home Assistant를 찾을 수 없습니다. .local 대신 IP 주소를 쓰세요") from None
             raise Problem("Home Assistant에 연결할 수 없습니다. 주소를 확인하세요") from None
         except ValueError:
