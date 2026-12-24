@@ -1,20 +1,14 @@
 """What can be measured about the looks: tools/gallery.py shows the rest."""
 
 import json
-import sys
-from pathlib import Path
+from datetime import datetime
 
+import gallery
+import nookboard_themes
 import pytest
-
-sys.path.insert(0, str(Path(__file__).parents[1] / "tools"))
-
-import gallery  # noqa: E402
-import samples  # noqa: E402
-from nookboard.backends import MAX_LINE  # noqa: E402
-from nookboard.notation import rgba  # noqa: E402
-from nookboard.samples import find_sample  # noqa: E402
-
-import nookboard_themes  # noqa: E402
+import samples
+from core import MAX_LINE, check_view
+from nookboard.notation import rgba
 
 THEMES = tuple(nookboard_themes.THEMES)
 CREDIT = "Open-Meteo CC BY 4.0"
@@ -184,7 +178,8 @@ def test_samples_are_up_to_date(plugin, text):
 @pytest.mark.parametrize("plugin", samples.SHOWN)
 def test_every_widget_has_a_sample_in_every_theme(plugin):
     manifest = json.loads((gallery.ROOT / plugin / "manifest.json").read_text())
-    data = (gallery.ROOT / plugin / "samples.json").read_bytes()
+    found = json.loads((gallery.ROOT / plugin / "samples.json").read_text())
+    assert datetime.fromisoformat(found["now"])
     for widget in manifest["widgets"]:
         for theme in THEMES:
-            assert find_sample(data, widget["id"], theme), (widget["id"], theme)
+            assert check_view(found["views"][widget["id"]][theme]), (widget["id"], theme)

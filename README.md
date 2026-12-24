@@ -65,17 +65,18 @@ uv run --no-project --with holidays python tools/korean_holidays.py
 
 ## 테스트
 
-`core`를 이 저장소 옆에 받아 설치한 뒤 실행합니다.
+`core`를 이 저장소 옆에 받고, 플러그인을 검사할 서버를 한 번 빌드한 뒤 실행합니다.
 
 ```bash
-../core/.venv/bin/pytest tests
+cargo build --release --manifest-path ../core/Cargo.toml
+uv run --no-project --with pytest --with jsonschema pytest tests
 ```
 
 모든 위젯과 테마를 한눈에 보고, 고치기 전과 비교할 수도 있습니다.
 
 ```bash
-../core/.venv/bin/python tools/gallery.py /tmp/before
-../core/.venv/bin/python tools/gallery.py /tmp/after --against /tmp/before
+uv run --no-project tools/gallery.py /tmp/before
+uv run --no-project tools/gallery.py /tmp/after --against /tmp/before
 ```
 
 `/tmp/after/index.html`을 브라우저로 여세요. 브라우저가 그리므로 글자 모양은 Pi와 조금 다를 수 있습니다.
@@ -83,5 +84,5 @@ uv run --no-project --with holidays python tools/korean_holidays.py
 위젯이나 테마의 모양을 바꿨으면 관리 화면에 나오는 예시도 다시 만듭니다. 오래된 예시는 테스트가 찾아냅니다.
 
 ```bash
-../core/.venv/bin/python tools/samples.py
+uv run --no-project tools/samples.py
 ```

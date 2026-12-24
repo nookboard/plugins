@@ -1,4 +1,4 @@
-"""Run with the core installed: pytest tests"""
+"""Every plugin in every theme, checked by the server of the core. README.md says how to run this."""
 
 import importlib
 import json
@@ -8,15 +8,13 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+import jsonschema
 import pytest
-from nookboard.backends import SDK
-from nookboard.plugins import read_manifest
-from nookboard.views import check_view
+from core import SDK, check_view, read_plugin
+from nookboard_themes import THEMES
 
 ROOT = Path(__file__).parent.parent
 PLUGINS = ("clock", "calendar", "pi-status", "weather", "andong-bus", "home-assistant", "world-clock")
-sys.path.insert(0, str(SDK))
-from nookboard_themes import THEMES  # noqa: E402
 
 GB = 2**30
 STATE = {
@@ -47,11 +45,11 @@ def check(view):
 
 @pytest.mark.parametrize("plugin", PLUGINS)
 def test_manifest(plugin):
-    manifest = read_manifest((ROOT / plugin / "manifest.json").read_bytes())
+    manifest = read_plugin(ROOT / plugin)
     # Older cores have no themes, and would install a plugin that cannot run.
-    assert manifest.api == 1 and manifest.id == plugin and manifest.core
+    assert manifest["api"] == 1 and manifest["id"] == plugin and manifest["core"]
     # Without them, the store lists the plugin under "other" and has nothing to say about it.
-    assert manifest.category != "other" and manifest.store.headline and manifest.store.color
+    assert manifest["category"] != "other" and manifest["store"]["headline"] and manifest["store"]["color"]
 
 
 @pytest.mark.parametrize("plugin", PLUGINS)
@@ -106,10 +104,10 @@ def test_custom_place_needs_both_coordinates(load):
 
 @pytest.mark.parametrize("plugin", ("clock", "weather"))
 def test_settings_from_before_the_search_stay_valid(plugin):
-    manifest = read_manifest((ROOT / plugin / "manifest.json").read_bytes())
+    settings = read_plugin(ROOT / plugin)["settings"]
     for old in ({}, {"weatherPlace": "busan"},
                 {"weatherPlace": "custom", "weatherLatitude": 36.57, "weatherLongitude": 128.73}):
-        assert manifest.errors(old) == []
+        jsonschema.validate(old, settings)
 
 
 @pytest.mark.parametrize("plugin", ("clock", "weather"))

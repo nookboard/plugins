@@ -1,6 +1,6 @@
 """Writes samples.json of every plugin: the pages that the admin page shows without running the plugin.
 
-    ../core/.venv/bin/python tools/samples.py
+    python3 tools/samples.py
 
 Run it after the look of a widget or a theme has changed. tests/test_look.py finds files that are out of date.
 """

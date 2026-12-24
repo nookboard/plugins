@@ -8,7 +8,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import pytest
-from nookboard.backends import SDK, Choice
+from core import SDK
 from test_plugins import ROOT, check, load  # noqa: F401
 
 SEOUL = ZoneInfo("Asia/Seoul")
@@ -60,7 +60,8 @@ def test_other_choices_of_a_city(world):
 def test_cities_to_choose_from(world):
     printed = subprocess.run([sys.executable, str(ROOT / "world-clock/backend/cities.py")], capture_output=True, check=True)
     found = [json.loads(line) for line in printed.stdout.splitlines()]
-    assert all(one.pop("type") == "choice" and Choice(**one) for one in found)
+    assert all(one["type"] == "choice" and set(one) <= {"type", "const", "title", "description"} for one in found)
+    assert all(isinstance(text, str) for one in found for text in one.values()) and all(one["title"] for one in found)
     ids = [one["const"] for one in found]
     assert len(set(ids)) == len(ids) and {SETTINGS[f"city{i}"] for i in range(1, 5)} <= set(ids)
     for city in world.cities.CITIES.values():

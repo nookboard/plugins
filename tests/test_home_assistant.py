@@ -11,7 +11,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from nookboard.backends import SDK
+from core import SDK
 from test_plugins import ROOT, THEMES, check, load  # noqa: F401
 
 BACKEND = ROOT / "home-assistant" / "backend"

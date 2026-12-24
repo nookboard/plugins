@@ -1,8 +1,8 @@
 """Draws every widget in every theme on one page, and says what changed since an earlier run.
 
-    ../core/.venv/bin/python tools/gallery.py /tmp/before
+    python3 tools/gallery.py /tmp/before
     ... change something ...
-    ../core/.venv/bin/python tools/gallery.py /tmp/after --against /tmp/before
+    python3 tools/gallery.py /tmp/after --against /tmp/before
 
 Open index.html in the folder. A browser draws the pages, so letters can differ a little from the Pi, which uses Pango.
 """
@@ -16,15 +16,13 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-ROOT = Path(__file__).resolve().parents[1]
-CORE = ROOT.parent / "core"
-sys.path[:0] = [str(CORE), str(CORE / "nookboard/sdk")]
+from core import CORE, check_view  # First: it finds the others.
+from nookboard.fonts import FAMILIES
+from nookboard.native.board import text_of
+from nookboard.notation import path_steps, rgba
+from nookboard_themes import THEMES
 
-from nookboard.fonts import FAMILIES  # noqa: E402
-from nookboard.native.board import text_of  # noqa: E402
-from nookboard.notation import path_steps, rgba  # noqa: E402
-from nookboard.views import check_view  # noqa: E402
-from nookboard_themes import THEMES  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 MODULES = ("main", "weather", "forecast", "arrivals", "hass", "entities", "cities")  # Every plugin has its own files with these names.
 FILES = {
