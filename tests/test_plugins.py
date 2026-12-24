@@ -50,6 +50,8 @@ def test_manifest(plugin):
     manifest = read_manifest((ROOT / plugin / "manifest.json").read_bytes())
     # Older cores have no themes, and would install a plugin that cannot run.
     assert manifest.api == 1 and manifest.id == plugin and manifest.core
+    # Without them, the store lists the plugin under "other" and has nothing to say about it.
+    assert manifest.category != "other" and manifest.store.headline and manifest.store.color
 
 
 @pytest.mark.parametrize("plugin", PLUGINS)

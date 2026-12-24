@@ -2,9 +2,15 @@
   "api": 1,
   "id": "world-clock",
   "name": "세계 시간",
-  "version": "1.0.1",
-  "core": "0.10.0",
-  "description": "여러 도시의 시각과 시차를 시계와 같은 테마로 보여 줍니다",
+  "version": "1.1.0",
+  "core": "0.14.0",
+  "description": "여러 도시의 시각과 시차를 보여 줍니다",
+  "category": "time",
+  "store": {
+    "headline": "지금 그 도시는 몇 시일까",
+    "color": "#a9c9f7",
+    "theme": "wave"
+  },
   "backend": {
     "runtime": "python",
     "entry": "main.py"

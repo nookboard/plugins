@@ -2,9 +2,15 @@
   "api": 1,
   "id": "pi-status",
   "name": "Pi 상태",
-  "version": "2.1.0",
-  "core": "0.8.0",
-  "description": "Pi의 온도와 CPU, 메모리, 저장 공간을 시계와 같은 테마로 보여 줍니다",
+  "version": "2.2.0",
+  "core": "0.14.0",
+  "description": "Pi의 온도와 CPU, 메모리, 저장 공간을 보여 줍니다",
+  "category": "system",
+  "store": {
+    "headline": "Pi가 무리하고 있지 않은지",
+    "color": "#d8453a",
+    "theme": "pixel"
+  },
   "backend": { "runtime": "python", "entry": "main.py" },
   "permissions": { "system": true },
   "widgets": [

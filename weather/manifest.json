@@ -2,9 +2,16 @@
   "api": 1,
   "id": "weather",
   "name": "날씨 예보",
-  "version": "2.3.0",
-  "core": "0.12.0",
-  "description": "시간대별·주간 날씨를 시계와 같은 테마로 보여 줍니다. 데이터: Open-Meteo.com (CC BY 4.0, 비상업용)",
+  "version": "2.4.0",
+  "core": "0.14.0",
+  "description": "시간대별 날씨와 5일 예보를 보여 줍니다",
+  "category": "weather",
+  "store": {
+    "headline": "나가기 전에 한 번 보는 하늘",
+    "color": "#3b3f8c",
+    "theme": "window",
+    "credit": "Open-Meteo.com (CC BY 4.0, 비상업용)"
+  },
   "backend": { "runtime": "python", "entry": "main.py" },
   "permissions": { "network": true },
   "settings": {

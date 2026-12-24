@@ -2,9 +2,16 @@
   "api": 1,
   "id": "clock",
   "name": "시계",
-  "version": "2.3.0",
-  "core": "0.12.0",
-  "description": "시간과 날짜, 날씨를 여러 테마로 보여 줍니다. 날씨 데이터: Open-Meteo.com (CC BY 4.0, 비상업용)",
+  "version": "2.4.0",
+  "core": "0.14.0",
+  "description": "시간과 날짜, 날씨를 보여 줍니다",
+  "category": "time",
+  "store": {
+    "headline": "벽 너머에서도 읽히는 시각",
+    "color": "#ff7a5c",
+    "theme": "poster",
+    "credit": "날씨: Open-Meteo.com (CC BY 4.0, 비상업용)"
+  },
   "backend": { "runtime": "python", "entry": "main.py" },
   "permissions": { "network": true },
   "settings": {

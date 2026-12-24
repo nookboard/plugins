@@ -9,8 +9,10 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parents[1] / "tools"))
 
 import gallery  # noqa: E402
+import samples  # noqa: E402
 from nookboard.backends import MAX_LINE  # noqa: E402
 from nookboard.notation import rgba  # noqa: E402
+from nookboard.samples import find_sample  # noqa: E402
 
 import nookboard_themes  # noqa: E402
 
@@ -172,3 +174,17 @@ def test_the_stop_a_bus_is_at_can_be_read(drawings):
         for mark in texts(drawings[1][name], name.endswith("-tall")):
             if mark["text"] in ("교보생명", "안동시농산물도매시장건너"):
                 assert mark["size"] * 0.94 * len(mark["text"]) <= mark["at"][2] + 0.1, (name, mark)
+
+
+@pytest.mark.parametrize(("plugin", "text"), list(samples.files()), ids=list(samples.SHOWN))
+def test_samples_are_up_to_date(plugin, text):
+    assert (gallery.ROOT / plugin / "samples.json").read_text() == text, "run tools/samples.py"
+
+
+@pytest.mark.parametrize("plugin", samples.SHOWN)
+def test_every_widget_has_a_sample_in_every_theme(plugin):
+    manifest = json.loads((gallery.ROOT / plugin / "manifest.json").read_text())
+    data = (gallery.ROOT / plugin / "samples.json").read_bytes()
+    for widget in manifest["widgets"]:
+        for theme in THEMES:
+            assert find_sample(data, widget["id"], theme), (widget["id"], theme)

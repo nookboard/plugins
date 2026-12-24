@@ -79,3 +79,9 @@ uv run --no-project --with holidays python tools/korean_holidays.py
 ```
 
 `/tmp/after/index.html`을 브라우저로 여세요. 브라우저가 그리므로 글자 모양은 Pi와 조금 다를 수 있습니다.
+
+위젯이나 테마의 모양을 바꿨으면 관리 화면에 나오는 예시도 다시 만듭니다. 오래된 예시는 테스트가 찾아냅니다.
+
+```bash
+../core/.venv/bin/python tools/samples.py
+```
